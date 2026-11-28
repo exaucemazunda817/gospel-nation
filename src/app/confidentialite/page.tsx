@@ -43,7 +43,7 @@ export default function ConfidentialitePage() {
               </li>
               <li>
                 <strong>Première visite :</strong> prénom, nom, jour de la visite, nombre de personnes qui vous
-                accompagnent (et leurs prénoms si vous les donnez), téléphone et e-mail (facultatifs), la façon dont
+                accompagnent (et leurs prénoms si vous les donnez), e-mail (facultatif, pour recevoir une confirmation et un rappel) et téléphone WhatsApp (facultatif, pour prendre de vos nouvelles après votre visite), la façon dont
                 vous avez connu l&apos;église (facultatif) et une demande de prière (facultative).
               </li>
               <li>
@@ -71,8 +71,8 @@ export default function ConfidentialitePage() {
               <li>Répondre à vos messages et organiser les rendez-vous avec le pasteur.</li>
               <li>
                 Préparer votre accueil : l&apos;équipe d&apos;accueil voit votre nom et le nombre de personnes attendues
-                le jour de votre visite ; une personne de l&apos;équipe peut vous écrire un mot de bienvenue puis un
-                mot de remerciement.
+                le jour de votre visite ; vous recevez par e-mail une confirmation et un rappel, et une personne de
+                l&apos;équipe peut vous écrire sur WhatsApp après votre visite pour prendre de vos nouvelles.
               </li>
               <li>Publier, avec votre accord, les témoignages et les offres de services, après vérification.</li>
               <li>Vous permettre de suivre le plan de lecture biblique depuis votre compte.</li>
