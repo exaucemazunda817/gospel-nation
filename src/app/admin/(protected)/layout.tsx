@@ -12,13 +12,14 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   if (!(await isAdmin())) redirect('/admin/login');
-  const [pendingTemoignages, pendingRendezVous, pendingOffres, totalMembres, unreadMessages, upcomingVisits] = await Promise.all([
+  const [pendingTemoignages, pendingRendezVous, pendingOffres, totalMembres, unreadMessages, upcomingVisits, subscribers] = await Promise.all([
     prisma.testimony.count({ where: { status: "PENDING" } }),
     prisma.appointment.count({ where: { status: "PENDING" } }),
     prisma.memberOffer.count({ where: { status: "PENDING" } }),
     prisma.user.count({ where: { role: "MEMBER" } }),
     prisma.contactMessage.count({ where: { isRead: false } }),
     prisma.visit.count({ where: { status: "EXPECTED", visitDate: { gte: todayInKinshasa() } } }),
+    prisma.newsletterSubscriber.count({ where: { confirmedAt: { not: null }, unsubscribedAt: null } }),
   ]);
 
   return (
@@ -49,6 +50,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           label={`Visites${upcomingVisits ? ` (${upcomingVisits})` : ""}`}
         />
         <SectionTab href="/admin/communiques" label="Communiqués" />
+        <SectionTab href="/admin/newsletter" label={`Lettre${subscribers ? ` (${subscribers})` : ""}`} />
         <SectionTab href="/admin/dons" label="Dons" />
         <SectionTab
           href="/admin/offres"
