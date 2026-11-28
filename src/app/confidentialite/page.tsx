@@ -56,6 +56,10 @@ export default function ConfidentialitePage() {
                 gérées par notre prestataire Clerk, et votre progression de lecture.
               </li>
               <li>
+                <strong>Lettre d&apos;information :</strong> adresse e-mail et prénom (facultatif), après confirmation par un e-mail
+                contenant un lien. Chaque lettre contient un lien pour se désabonner en un clic.
+              </li>
+              <li>
                 <strong>Statistiques de visite :</strong> pages consultées, type d&apos;appareil, pays et vitesse de
                 chargement, mesurés par Vercel (Web Analytics et Speed Insights), <strong>sans cookie</strong> et sans
                 vous identifier. L&apos;espace d&apos;administration n&apos;est jamais compté.
@@ -81,6 +85,7 @@ export default function ConfidentialitePage() {
               </li>
               <li>Publier, avec votre accord, les témoignages et les offres de services, après vérification.</li>
               <li>Vous permettre de suivre le plan de lecture biblique depuis votre compte.</li>
+              <li>Vous envoyer la lettre d&apos;information (prédications, événements, revue Gospel News) si vous l&apos;avez demandée.</li>
               <li>Savoir quelles pages sont utiles et si le site se charge assez vite, pour l&apos;améliorer.</li>
             </ul>
           )
@@ -148,7 +153,7 @@ export default function ConfidentialitePage() {
               nécessaire à leur traitement. Les informations d&apos;une première visite (nom, coordonnées, accompagnants,
               demande de prière, note) sont effacées automatiquement 180 jours après le jour de la visite ; il ne reste
               alors que des totaux sans nom (jour, nombre de personnes, façon dont la personne a connu l&apos;église)
-              pour les statistiques de l&apos;église. Vous pouvez demander leur suppression avant ce délai. Votre profil de candidat reste enregistré jusqu&apos;à ce que vous le
+              pour les statistiques de l&apos;église. Vous pouvez demander leur suppression avant ce délai. Les abonnés à la lettre restent enregistrés jusqu&apos;à leur désabonnement ; l&apos;adresse d&apos;une personne désabonnée est conservée sans plus lui écrire (pour respecter sa demande) jusqu&apos;à ce qu&apos;elle en demande la suppression. Votre profil de candidat reste enregistré jusqu&apos;à ce que vous le
               supprimiez vous-même depuis la page Emplois, ce qui efface aussi vos candidatures en attente.
             </p>
           )

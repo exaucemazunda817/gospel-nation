@@ -39,7 +39,13 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
-async function sendEmail(params: { to: string; subject: string; text: string; html: string }): Promise<EmailResult> {
+async function sendEmail(params: {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  headers?: Record<string, string>;
+}): Promise<EmailResult> {
   if (!isEmailConfigured()) return { ok: false, reason: 'not-configured' };
   if (!isValidEmail(params.to)) return { ok: false, reason: 'invalid-address' };
 
@@ -55,7 +61,8 @@ async function sendEmail(params: { to: string; subject: string; text: string; ht
         to: [params.to],
         subject: params.subject,
         text: params.text,
-        html: params.html
+        html: params.html,
+        ...(params.headers ? { headers: params.headers } : {})
       }),
       signal: AbortSignal.timeout(SEND_TIMEOUT_MS)
     });
@@ -379,4 +386,104 @@ export async function sendWeeklyVisitSummary(summary: WeeklyVisitSummary): Promi
 <p>${follow.length > 0 ? `<strong>À remercier</strong> (venues, pas encore de mot de suivi) : ${escapeHtml(follow.join(', '))}.` : 'Personne en attente de mot de suivi.'}</p>
 ${link ? `<p><a href="${escapeHtml(link)}">Ouvrir l'espace admin</a></p>` : ''}`);
   return sendEmail({ to, subject: `Visites de la semaine : ${summary.visits} annoncée${summary.visits > 1 ? 's' : ''}, ${summary.came} venue${summary.came > 1 ? 's' : ''}`, text, html });
+}
+
+// ---------------------------------------------------------------------------
+// Lettre d'information (voir src/lib/newsletter.ts)
+// ---------------------------------------------------------------------------
+
+// E-mail de confirmation : l'abonnement n'est valable qu'après un clic sur le lien.
+export async function sendNewsletterConfirmation(params: {
+  to: string;
+  firstName: string | null;
+  confirmLink: string;
+}): Promise<EmailResult> {
+  const hello = params.firstName ? `Bonjour ${params.firstName},` : 'Bonjour,';
+  const text = [
+    hello,
+    '',
+    `Vous avez demandé à recevoir la lettre d'information de ${church.name} : nouvelles prédications, événements et nouveaux numéros de Gospel News.`,
+    '',
+    `Pour confirmer votre inscription, cliquez sur ce lien : ${params.confirmLink}`,
+    '',
+    "Si vous n'êtes pas à l'origine de cette demande, ignorez simplement ce message : vous ne recevrez rien.",
+    '',
+    church.name
+  ].join('\n');
+  const html = wrapHtml(`<p>${escapeHtml(hello)}</p>
+<p>Vous avez demandé à recevoir la lettre d'information de ${escapeHtml(church.name)} : nouvelles prédications, événements et nouveaux numéros de Gospel News.</p>
+<p><a href="${escapeHtml(params.confirmLink)}" style="display:inline-block;background:#d28943;color:#2a2013;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:bold">Confirmer mon inscription</a></p>
+<p style="font-size:13px;color:#726c5d">Si le bouton ne marche pas, copiez ce lien dans votre navigateur : ${escapeHtml(params.confirmLink)}</p>
+<p>Si vous n'êtes pas à l'origine de cette demande, ignorez simplement ce message : vous ne recevrez rien.</p>`);
+  return sendEmail({ to: params.to, subject: `Confirmez votre inscription à la lettre de ${church.name}`, text, html });
+}
+
+export type LetterMessage = { to: string; subject: string; html: string; text: string; unsubscribeLink: string };
+
+function letterPayload(message: LetterMessage) {
+  return {
+    from: process.env.EMAIL_FROM,
+    to: [message.to],
+    subject: message.subject,
+    text: message.text,
+    html: message.html,
+    // Désabonnement en un clic reconnu par Gmail, Yahoo et Apple Mail.
+    headers: {
+      'List-Unsubscribe': `<${message.unsubscribeLink}>`,
+      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'
+    }
+  };
+}
+
+// Envoi d'une lettre à plusieurs destinataires : par lots de 100 (une seule requête par lot),
+// et si un lot est refusé, adresse par adresse pour ne perdre que les vraies erreurs.
+// Renvoie le nombre d'envois réussis et échoués.
+export async function sendLetterBatch(messages: LetterMessage[]): Promise<{ sent: number; failed: number }> {
+  if (!isEmailConfigured()) return { sent: 0, failed: messages.length };
+  const batchUrl = `${RESEND_URL.replace(/\/emails$/, '')}/emails/batch`;
+  const headers = { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' };
+  let sent = 0;
+  let failed = 0;
+  for (let i = 0; i < messages.length; i += 100) {
+    const chunk = messages.slice(i, i + 100);
+    try {
+      const response = await fetch(batchUrl, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(chunk.map(letterPayload)),
+        signal: AbortSignal.timeout(20000)
+      });
+      if (response.ok) {
+        sent += chunk.length;
+        continue;
+      }
+      console.error(`Resend a refusé un lot de lettres (HTTP ${response.status})`);
+    } catch (error) {
+      console.error("Envoi d'un lot de lettres impossible", error instanceof Error ? error.name : error);
+    }
+    // Lot refusé : on réessaie un par un.
+    for (const message of chunk) {
+      const result = await sendEmail({
+        to: message.to,
+        subject: message.subject,
+        text: message.text,
+        html: message.html,
+        headers: letterPayload(message).headers
+      });
+      if (result.ok) sent += 1;
+      else failed += 1;
+    }
+  }
+  return { sent, failed };
+}
+
+// Essai d'une lettre à une seule adresse (sans l'enregistrer dans l'historique).
+export async function sendLetterTest(message: LetterMessage): Promise<EmailResult> {
+  return sendEmail({
+    to: message.to,
+    subject: `[Essai] ${message.subject}`.slice(0, 150),
+    text: message.text,
+    html: message.html,
+    headers: letterPayload(message).headers
+  });
 }
