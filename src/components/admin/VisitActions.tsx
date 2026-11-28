@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { VISIT_STATUS_LABELS, reminderMessage, thanksMessage, welcomeMessage, whatsappUrl } from "@/lib/visits";
+import { VISIT_STATUS_LABELS, newsMessage, thanksMessage, whatsappUrl } from "@/lib/visits";
 
 const outline =
   "inline-flex min-h-[44px] items-center rounded-full border border-gn-cream/25 px-4 text-sm font-semibold text-gn-cream/80 transition-colors hover:border-gn-cream/50 disabled:opacity-60";
@@ -16,7 +16,6 @@ export default function VisitActions({
   firstName,
   visitDate,
   note,
-  remind,
 }: {
   id: string;
   status: string;
@@ -24,8 +23,6 @@ export default function VisitActions({
   firstName: string;
   visitDate: string;
   note: string | null;
-  /** Vrai quand le culte est aujourd'hui ou demain : propose le rappel WhatsApp. */
-  remind: boolean;
 }) {
   const router = useRouter();
   const [text, setText] = useState(note ?? "");
@@ -109,40 +106,37 @@ export default function VisitActions({
       </div>
 
       {phone ? (
-        <div className="flex flex-wrap gap-2">
-          {status === "EXPECTED" && (
-            <a
-              href={whatsappUrl(phone, welcomeMessage({ firstName, visitDate: date }))}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={outline}
-            >
-              WhatsApp : mot de bienvenue
-            </a>
-          )}
-          {status === "EXPECTED" && remind && (
-            <a
-              href={whatsappUrl(phone, reminderMessage({ firstName, visitDate: date }))}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={solid}
-            >
-              WhatsApp : rappel
-            </a>
-          )}
-          {came && (
-            <a
-              href={whatsappUrl(phone, thanksMessage({ firstName, visitDate: date }))}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={outline}
-            >
-              WhatsApp : merci de votre visite
-            </a>
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-2">
+            {came && (
+              <a
+                href={whatsappUrl(phone, thanksMessage({ firstName, visitDate: date }))}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={status === "ARRIVED" ? solid : outline}
+              >
+                WhatsApp : merci de votre visite
+              </a>
+            )}
+            {status === "NO_SHOW" && (
+              <a
+                href={whatsappUrl(phone, newsMessage({ firstName, visitDate: date }))}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={solid}
+              >
+                WhatsApp : prendre des nouvelles
+              </a>
+            )}
+          </div>
+          {(status === "EXPECTED" || status === "DECLINED") && (
+            <p className="text-xs text-gn-cream/60">
+              La confirmation et le rappel partent par e-mail. Le WhatsApp sert à reprendre contact après la visite.
+            </p>
           )}
         </div>
       ) : (
-        <p className="text-xs text-gn-cream/60">Pas de numéro : aucun message WhatsApp possible.</p>
+        <p className="text-xs text-gn-cream/60">Pas de numéro WhatsApp : impossible de reprendre contact par WhatsApp.</p>
       )}
 
       <textarea

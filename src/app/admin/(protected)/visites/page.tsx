@@ -27,7 +27,6 @@ export default async function AdminVisitsPage() {
   await anonymizeOldVisits();
 
   const today = todayInKinshasa();
-  const tomorrow = new Date(today.getTime() + 86400_000);
   const since = new Date(today.getTime() - 365 * 86400_000);
   const recentLimit = new Date(today.getTime() - 60 * 86400_000);
 
@@ -87,7 +86,7 @@ export default async function AdminVisitsPage() {
         <h2 id="rappels" className="font-serif text-lg font-semibold text-gn-cream">Rappels automatiques</h2>
         <ul className="mt-2 space-y-1 text-sm text-gn-cream/70">
           <li>
-            Chaque jour à 15 h (Kinshasa), la veille d&apos;un culte : e-mail de rappel aux visiteurs qui ont donné leur adresse,
+            Chaque jour à 15 h (Kinshasa), la veille d&apos;un culte : e-mail de rappel aux visiteurs qui ont donné leur adresse (la confirmation, elle, part dès l&apos;annonce),
             et récapitulatif envoyé à l&apos;adresse de l&apos;équipe. Le lundi : bilan de la semaine.
           </li>
           <li>
@@ -97,7 +96,7 @@ export default async function AdminVisitsPage() {
             Adresse de l&apos;équipe (WELCOME_NOTIFY_EMAIL) : {teamOn ? "définie" : "non définie, le récapitulatif et le bilan ne sont pas envoyés"}.
           </li>
           <li>Tâche planifiée (CRON_SECRET) : {cronOn ? "configurée" : "non configurée, la tâche refuse de tourner"}.</li>
-          <li>Sans e-mail, utilisez le bouton « WhatsApp : rappel » sur les visites d&apos;aujourd&apos;hui et de demain.</li>
+          <li>Les messages WhatsApp ne servent qu&apos;après la visite : « merci de votre visite » pour ceux qui sont venus, « prendre des nouvelles » pour les absents.</li>
         </ul>
       </section>
 
@@ -135,7 +134,7 @@ export default async function AdminVisitsPage() {
                   </div>
                   <div className="mt-3 space-y-3">
                     {visits.map((v) => (
-                      <VisitCard key={v.id} visit={v} remind={v.visitDate <= tomorrow && v.visitDate >= today} />
+                      <VisitCard key={v.id} visit={v} />
                     ))}
                   </div>
                 </div>
@@ -215,7 +214,7 @@ export default async function AdminVisitsPage() {
           </summary>
           <div className="mt-4 space-y-3">
             {recentPast.map((v) => (
-              <VisitCard key={v.id} visit={v} remind={v.visitDate <= tomorrow && v.visitDate >= today} />
+              <VisitCard key={v.id} visit={v} />
             ))}
           </div>
         </details>
@@ -230,7 +229,7 @@ export default async function AdminVisitsPage() {
 
 type VisitRow = Awaited<ReturnType<typeof prisma.visit.findMany>>[number];
 
-function VisitCard({ visit: v, remind }: { visit: VisitRow; remind: boolean }) {
+function VisitCard({ visit: v }: { visit: VisitRow }) {
   const service = visitServiceFor(v.visitDate);
   return (
     <div className="rounded-2xl border border-gn-cream/15 bg-gn-black-soft p-5">
@@ -246,7 +245,7 @@ function VisitCard({ visit: v, remind }: { visit: VisitRow; remind: boolean }) {
       <p className="mt-1 text-sm text-gn-cream/70">{peopleLabel(v)}</p>
       {v.companionNames && <p className="text-sm text-gn-cream/70">Avec : {v.companionNames}</p>}
       <p className="mt-1 text-sm text-gn-cream/60">
-        {[v.phone, v.email].filter(Boolean).join(" · ") || "Aucune coordonnée donnée"}
+        {[v.email, v.phone && `WhatsApp ${v.phone}`].filter(Boolean).join(" · ") || "Aucune coordonnée donnée"}
         {" · "}
         {sourceLabel(v.source)}
       </p>
@@ -255,6 +254,9 @@ function VisitCard({ visit: v, remind }: { visit: VisitRow; remind: boolean }) {
           <span className="font-semibold text-gn-gold">Demande de prière : </span>
           {v.prayerRequest}
         </p>
+      )}
+      {v.firstName !== "" && !v.email && (
+        <p className="mt-1 text-xs text-gn-cream/60">Pas d&apos;e-mail : ni confirmation ni rappel n&apos;ont été envoyés à cette personne.</p>
       )}
       {v.reminderEmailSentAt && (
         <p className="mt-1 text-xs text-gn-cream/60">
@@ -270,7 +272,6 @@ function VisitCard({ visit: v, remind }: { visit: VisitRow; remind: boolean }) {
           firstName={v.firstName}
           visitDate={v.visitDate.toISOString()}
           note={v.note}
-          remind={remind}
         />
       </div>
     </div>

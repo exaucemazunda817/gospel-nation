@@ -18,7 +18,7 @@ import {
 
 const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(church.address)}`;
 
-type Done = { firstName: string; dateValue: string; children: number };
+type Done = { firstName: string; dateValue: string; children: number; hasEmail: boolean };
 
 export default function VisitForm() {
   // Les jours proposés sont calculés dans le navigateur : la page est préparée au
@@ -83,7 +83,12 @@ export default function VisitForm() {
         setSubmitting(false);
         return;
       }
-      setDone({ firstName: String(payload.firstName), dateValue: String(payload.visitDate), children });
+      setDone({
+        firstName: String(payload.firstName),
+        dateValue: String(payload.visitDate),
+        children,
+        hasEmail: String(payload.email ?? '').trim() !== ''
+      });
     } catch {
       setError("Impossible d'envoyer votre annonce : vérifiez votre connexion.");
       setSubmitting(false);
@@ -139,13 +144,20 @@ export default function VisitForm() {
         />
       )}
 
-      <fieldset className="space-y-4 rounded-lg border border-gn-line/60 p-4">
-        <legend className="px-2 text-xs font-semibold text-gn-muted-strong">
-          Pour vous écrire un mot de bienvenue (facultatif)
-        </legend>
-        <div className="grid gap-4 sm:grid-cols-2">
+      <fieldset className="space-y-5 rounded-lg border border-gn-line/60 p-4">
+        <legend className="px-2 text-xs font-semibold text-gn-muted-strong">Pour vous écrire (facultatif)</legend>
+        <div>
+          <Field label="Votre adresse e-mail" name="email" type="email" autoComplete="email" />
+          <p className="mt-1.5 max-w-measure text-xs leading-relaxed text-gn-muted-strong">
+            Pour recevoir une confirmation tout de suite, puis un rappel la veille de votre venue. Sans e-mail, vous ne
+            recevrez pas ces messages.
+          </p>
+        </div>
+        <div>
           <Field label="Téléphone (WhatsApp)" name="phone" type="tel" autoComplete="tel" />
-          <Field label="E-mail" name="email" type="email" autoComplete="email" />
+          <p className="mt-1.5 max-w-measure text-xs leading-relaxed text-gn-muted-strong">
+            Seulement pour prendre de vos nouvelles après votre visite. Nous ne vous écrirons pas avant.
+          </p>
         </div>
       </fieldset>
 
@@ -209,6 +221,7 @@ function Confirmation({ done }: { done: Done }) {
         </p>
       )}
       <p className="mx-auto mt-3 max-w-measure text-sm leading-relaxed text-gn-ink/80">
+        {done.hasEmail && 'Un e-mail de confirmation vient de vous être envoyé, un rappel suivra la veille. '}
         Quelqu&apos;un de l&apos;équipe d&apos;accueil vous attendra à votre arrivée.
         {done.children > 0 && ' Nous avons noté vos enfants : l’équipe vous orientera sur place.'}
       </p>

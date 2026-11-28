@@ -178,30 +178,10 @@ export function teamSummaryMessage(date: Date, visits: VisitLike[]): string {
   ].join('\n');
 }
 
-// Message de bienvenue (avant la visite) et mot de remerciement (après). Ce sont
-// des modèles : WhatsApp s'ouvre avec le texte déjà écrit, l'équipe le relit et
-// peut le modifier avant d'envoyer.
-export function welcomeMessage(visit: { firstName: string; visitDate: Date }): string {
-  const service = visitServiceFor(visit.visitDate);
-  const when = `${formatVisitDay(visit.visitDate)}${service ? ` à ${service.time}` : ''}`;
-  return [
-    `Bonjour ${visit.firstName}, c'est l'équipe d'accueil de ${church.name}.`,
-    `Nous avons bien reçu l'annonce de votre venue ${when} : nous serons heureux de vous accueillir !`,
-    `Nous sommes à ${church.address}.`,
-    'À très bientôt.'
-  ].join('\n');
-}
-
-export function reminderMessage(visit: { firstName: string; visitDate: Date }): string {
-  const service = visitServiceFor(visit.visitDate);
-  return [
-    `Bonjour ${visit.firstName}, c'est l'équipe d'accueil de ${church.name}.`,
-    `Petit rappel : nous vous attendons ${formatVisitDay(visit.visitDate)}${service ? ` à ${service.time}` : ''}.`,
-    `Nous sommes à ${church.address}.`,
-    'À très bientôt !'
-  ].join('\n');
-}
-
+// Messages WhatsApp : seulement APRÈS la visite, pour reprendre contact et avoir des
+// nouvelles (décision de Mazunda, 28/11/2026). La confirmation et le rappel d'avant la
+// visite partent par e-mail, jamais par WhatsApp. Ce sont des modèles : WhatsApp
+// s'ouvre avec le texte déjà écrit, l'équipe le relit et peut le modifier avant d'envoyer.
 export function thanksMessage(visit: { firstName: string; visitDate: Date }): string {
   return [
     `Bonjour ${visit.firstName}, c'est l'équipe d'accueil de ${church.name}.`,
@@ -209,6 +189,15 @@ export function thanksMessage(visit: { firstName: string; visitDate: Date }): st
     `Si vous souhaitez prier ou parler avec le pasteur, vous pouvez prendre rendez-vous : ${SITE_URL}/rendez-vous`,
     `Et pour rejoindre la famille, c'est ici : ${SITE_URL}/inscription`,
     'Bonne semaine à vous !'
+  ].join('\n');
+}
+
+// Pour un visiteur annoncé qui n'est finalement pas venu : un mot pour prendre de ses nouvelles.
+export function newsMessage(visit: { firstName: string; visitDate: Date }): string {
+  return [
+    `Bonjour ${visit.firstName}, c'est l'équipe d'accueil de ${church.name}.`,
+    `Nous pensions à vous ${formatVisitDay(visit.visitDate)} : nous espérons que tout va bien.`,
+    "Vous serez toujours les bienvenus parmi nous. N'hésitez pas à nous donner de vos nouvelles !"
   ].join('\n');
 }
 
