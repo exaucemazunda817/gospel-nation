@@ -1,4 +1,4 @@
-# Lettre d'information et chaîne WhatsApp (28/11/2026)
+# Lettre d'information (28/11/2026)
 
 ## Pour les visiteurs
 - Un bloc « Recevez les nouvelles de l'église » dans le pied de page de **toutes les pages**, et la page `/newsletter`.
@@ -13,9 +13,4 @@
 
 **Condition pour que les lettres arrivent chez tout le monde** : le domaine d'envoi doit être vérifié chez Resend (voir `docs/email-pro.md`). Sans cela, Resend ne livre qu'à l'adresse de votre propre compte.
 
-## Chaîne WhatsApp
-Une chaîne WhatsApp est une diffusion à sens unique : les gens la suivent **sans donner leur numéro** et vous publiez dans l'application. Elle se crée dans l'application, pas depuis le site :
-1. Dans WhatsApp : onglet **« Actus »** (ou « Mises à jour ») → **« Chaînes »** → **« + »** → **« Créer une chaîne »**.
-2. Nom conseillé : « Gospel Nation », avec le logo de l'église en photo.
-3. Une fois créée : touchez le nom de la chaîne → **« Partager »** → copiez le lien (il ressemble à `https://whatsapp.com/channel/0029Va…`).
-4. **Envoyez-moi ce lien** : je le pose sur Vercel (`NEXT_PUBLIC_WHATSAPP_CHANNEL_URL`) et le bouton « Suivre la chaîne WhatsApp » apparaît dans le pied de page, sur la page `/newsletter` et dans la lettre.
+**Chaîne WhatsApp : écartée** (décision de Mazunda, 28/11/2026). Seule la lettre par e-mail est proposée.

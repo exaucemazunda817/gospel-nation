@@ -3,14 +3,6 @@
 import { church } from '@/lib/content';
 import { SITE_URL } from '@/lib/site';
 
-// Lien de la chaîne WhatsApp de l'église (à créer dans l'application WhatsApp : onglet
-// « Actus », « Chaînes », « + »). Variable publique lue au build ; absente ou invalide,
-// aucun bouton WhatsApp n'est affiché.
-const rawChannel = process.env.NEXT_PUBLIC_WHATSAPP_CHANNEL_URL || '';
-export const WHATSAPP_CHANNEL_URL: string | null = /^https:\/\/(www\.)?whatsapp\.com\/channel\/[A-Za-z0-9_-]+\/?$/.test(rawChannel)
-  ? rawChannel
-  : null;
-
 export function normalizeEmail(value: string): string {
   return value.trim().toLowerCase();
 }
@@ -109,7 +101,6 @@ export function suggestedLetter(data: { sermon: SermonLike | null; events: Event
   if (data.issue) {
     blocks.push(`Gospel News : le volume ${data.issue.volume} (${data.issue.date}) est disponible.\nÀ lire ici : ${base}/departements/gospel-news`);
   }
-  if (WHATSAPP_CHANNEL_URL) blocks.push(`Suivez-nous aussi sur WhatsApp : ${WHATSAPP_CHANNEL_URL}`);
   blocks.push('Bonne semaine à vous.\nL\'équipe Gospel Nation');
   return { subject: 'Les nouvelles de Gospel Nation', body: blocks.join('\n\n') };
 }

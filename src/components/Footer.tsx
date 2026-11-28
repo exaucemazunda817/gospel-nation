@@ -2,7 +2,6 @@ import Image from 'next/image';
 import Link from 'next/link';
 import NewsletterForm from '@/components/NewsletterForm';
 import { church } from '@/lib/content';
-import { WHATSAPP_CHANNEL_URL } from '@/lib/newsletter';
 
 // Colonnes équilibrées à 6 liens chacune (Bible et Départements ajoutés,
 // manquants jusqu'ici) : avant, Communauté comptait 7 liens contre 4 pour
@@ -138,7 +137,7 @@ export default function Footer() {
         </div>
       </div>
 
-      {/* Lettre d'information : visible sur toutes les pages, avec la chaîne WhatsApp si elle existe. */}
+      {/* Lettre d'information : visible sur toutes les pages. */}
       <div className="mx-auto mt-10 max-w-6xl px-5 sm:px-10">
         <div className="flex flex-col gap-5 rounded-2xl border border-gn-gold/20 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-sm">
@@ -146,16 +145,6 @@ export default function Footer() {
             <p className="mt-1 text-xs leading-relaxed text-gn-cream/60">
               Prédications, événements et nouveaux numéros de Gospel News, par e-mail.
             </p>
-            {WHATSAPP_CHANNEL_URL && (
-              <a
-                href={WHATSAPP_CHANNEL_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-1 inline-flex min-h-[44px] items-center text-xs font-semibold text-gn-gold hover:text-gn-gold-light"
-              >
-                Ou suivez la chaîne WhatsApp
-              </a>
-            )}
           </div>
           <div className="w-full lg:max-w-md">
             <NewsletterForm variant="footer" />

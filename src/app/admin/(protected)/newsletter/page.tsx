@@ -6,7 +6,7 @@ import LetterComposer from "@/components/admin/LetterComposer";
 import SubscriberDelete from "@/components/admin/SubscriberDelete";
 import { gospelNewsIssues } from "@/lib/content";
 import { formatEventWhen } from "@/lib/dates";
-import { WHATSAPP_CHANNEL_URL, suggestedLetter } from "@/lib/newsletter";
+import { suggestedLetter } from "@/lib/newsletter";
 
 export default async function AdminNewsletterPage() {
   if (!(await isAdmin())) redirect("/admin/login");
@@ -71,23 +71,6 @@ export default async function AdminNewsletterPage() {
         />
       </section>
 
-      <section aria-labelledby="chaine" className="rounded-2xl border border-gn-cream/15 p-5">
-        <h2 id="chaine" className="font-serif text-lg font-semibold text-gn-cream">Chaîne WhatsApp</h2>
-        <p className="mt-1 text-sm text-gn-cream/70">
-          {WHATSAPP_CHANNEL_URL ? (
-            <>
-              Active : le bouton « Suivre la chaîne WhatsApp » apparaît sur le site ({WHATSAPP_CHANNEL_URL}). Publiez vos nouvelles directement dans
-              l&apos;application WhatsApp, onglet « Actus ».
-            </>
-          ) : (
-            <>
-              Pas encore créée. Dans WhatsApp : onglet « Actus » (ou « Mises à jour »), « Chaînes », « + », « Créer une chaîne » ; puis copiez son lien et
-              transmettez-le pour l&apos;afficher sur le site.
-            </>
-          )}
-        </p>
-      </section>
-
       {campaigns.length > 0 && (
         <section aria-labelledby="historique">
           <h2 id="historique" className="font-serif text-lg font-semibold text-gn-cream">Lettres envoyées</h2>
@@ -125,3 +108,4 @@ export default async function AdminNewsletterPage() {
     </div>
   );
 }
+
