@@ -56,6 +56,11 @@ export default function ConfidentialitePage() {
                 gérées par notre prestataire Clerk, et votre progression de lecture.
               </li>
               <li>
+                <strong>Statistiques de visite :</strong> pages consultées, type d&apos;appareil, pays et vitesse de
+                chargement, mesurés par Vercel (Web Analytics et Speed Insights), <strong>sans cookie</strong> et sans
+                vous identifier. L&apos;espace d&apos;administration n&apos;est jamais compté.
+              </li>
+              <li>
                 <strong>Profil de candidat (page Emplois) :</strong> nom, téléphone, ville, métier, présentation,
                 expériences, études, compétences et langues, avec votre accord (case jamais cochée d&apos;avance),
                 ainsi que les offres auxquelles vous postulez. Ces informations ne sont jamais publiques.
@@ -76,6 +81,7 @@ export default function ConfidentialitePage() {
               </li>
               <li>Publier, avec votre accord, les témoignages et les offres de services, après vérification.</li>
               <li>Vous permettre de suivre le plan de lecture biblique depuis votre compte.</li>
+              <li>Savoir quelles pages sont utiles et si le site se charge assez vite, pour l&apos;améliorer.</li>
             </ul>
           )
         },

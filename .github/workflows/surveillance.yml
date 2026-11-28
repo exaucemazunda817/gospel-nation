@@ -1,0 +1,68 @@
+# Surveillance du site : toutes les 30 minutes, vérifie que les pages principales répondent.
+# En cas de panne, ouvre une alerte (« Issue ») sur GitHub : GitHub envoie alors un e-mail au
+# propriétaire du dépôt. Quand le site répond de nouveau, l'alerte est refermée toute seule.
+# Gratuit (dépôt public), sans compte tiers. Test manuel : onglet « Actions » > « Run workflow ».
+name: Surveillance du site
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: surveillance
+  cancel-in-progress: false
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE: https://eglisegospelnation.com
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Tester le site
+        run: |
+          : > pannes.txt
+          tester() {
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 25 --retry 2 --retry-delay 8 --retry-all-errors "$SITE$1" || true)
+            echo "$1 -> HTTP ${code:-000}"
+            if [ "${code:-000}" != "200" ]; then echo "- \`$1\` : HTTP ${code:-000}" >> pannes.txt; fi
+          }
+          tester /api/health
+          tester /
+          tester /visite
+          tester /predications
+          # La base de données n'est testée que deux fois par jour (elle se met en veille sinon).
+          heure=$(date -u +%H); minute=$(date -u +%M)
+          if { [ "$heure" = "05" ] || [ "$heure" = "17" ]; } && [ "$minute" -lt 30 ]; then
+            tester "/api/health?deep=1"
+          fi
+          echo "pannes :"; cat pannes.txt
+
+      - name: Ouvrir ou fermer l'alerte
+        if: always()
+        run: |
+          ouverte=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label site-indisponible --json number --jq '.[0].number // empty')
+          if [ -s pannes.txt ]; then
+            if [ -z "$ouverte" ]; then
+              gh label create site-indisponible --repo "$GITHUB_REPOSITORY" --color B60205 --description "Le site ne répond pas" 2>/dev/null || true
+              {
+                echo "@exaucemazunda817 Le site **$SITE** ne répond pas comme prévu (vérifié le $(date -u '+%d/%m/%Y à %H:%M') UTC) :"
+                echo
+                cat pannes.txt
+                echo
+                echo "Cette alerte se refermera toute seule quand le site répondra de nouveau. Journal : $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+              } > corps.md
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "Site indisponible" --label site-indisponible --body-file corps.md
+            else
+              echo "Alerte déjà ouverte (#$ouverte), rien de plus à signaler."
+            fi
+          elif [ -n "$ouverte" ]; then
+            gh issue comment "$ouverte" --repo "$GITHUB_REPOSITORY" --body "Le site répond de nouveau ($(date -u '+%d/%m/%Y à %H:%M') UTC)."
+            gh issue close "$ouverte" --repo "$GITHUB_REPOSITORY" --reason completed
+          fi
