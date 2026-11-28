@@ -8,6 +8,9 @@ import Footer from '@/components/Footer';
 import SpotlightTracker from '@/components/SpotlightTracker';
 import IntroOverlay from '@/components/IntroOverlay';
 import { NavTracker } from '@/components/BackLink';
+import JsonLd from '@/components/JsonLd';
+import Metrics from '@/components/Metrics';
+import { brandColors } from '@/lib/brand';
 import { church } from '@/lib/content';
 import { isClerkConfigured } from '@/lib/clerk-configured';
 
@@ -42,6 +45,19 @@ export const metadata: Metadata = {
     template: `%s — ${church.name}`
   },
   description,
+  applicationName: church.name,
+  // Adresse « officielle » de chaque page (moteurs de recherche) : sans elle, la même
+  // page peut être comptée sous plusieurs adresses (avec ou sans « www », avec des
+  // paramètres de suivi). `./` = l'adresse de la page elle-même.
+  alternates: { canonical: './' },
+  // Codes de vérification des moteurs de recherche : posés sur Vercel (variables
+  // d'environnement, voir docs/referencement.md), absents de la page tant qu'ils
+  // ne sont pas définis.
+  verification: {
+    google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
+    yandex: process.env.YANDEX_SITE_VERIFICATION || undefined,
+    other: process.env.BING_SITE_VERIFICATION ? { 'msvalidate.01': process.env.BING_SITE_VERIFICATION } : undefined
+  },
   openGraph: {
     type: 'website',
     locale: 'fr_FR',
@@ -61,7 +77,9 @@ export const metadata: Metadata = {
 // le header sticky (voir Header.tsx) peut se retrouver partiellement caché
 // sous l'encoche sur certains iPhone.
 export const viewport: Viewport = {
-  viewportFit: 'cover'
+  viewportFit: 'cover',
+  // Couleur de la barre du navigateur sur téléphone (Chrome, Safari, Samsung Internet).
+  themeColor: brandColors.black
 };
 
 // Écran d'ouverture : posé avant le premier affichage à chaque chargement complet
@@ -86,12 +104,14 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         <a href="#contenu" className="gn-skip">
           Aller au contenu
         </a>
+        <JsonLd />
         <IntroOverlay />
         <Header />
         <SpotlightTracker />
         <NavTracker />
         <main id="contenu" tabIndex={-1} className="flex-1">{children}</main>
         <Footer />
+        <Metrics />
       </body>
     </html>
   );
