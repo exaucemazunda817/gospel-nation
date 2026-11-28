@@ -13,12 +13,11 @@ import { isClerkConfigured } from '@/lib/clerk-configured';
 const primaryLinks = [
   { href: '/', label: 'Accueil' },
   { href: '/predications', label: 'Prédications' },
-  { href: '/departements/gospel-news', label: 'Gospel News' },
   { href: '/departements', label: 'Départements' }
 ];
 
 const resourceLinks = [
-  { href: '/visite', label: 'Première visite' },
+  { href: '/departements/gospel-news', label: 'Gospel News' },
   { href: '/evenements', label: 'Événements' },
   { href: '/bible', label: 'Bible' },
   { href: '/blog', label: 'Bibliothèque' },
@@ -29,8 +28,11 @@ const resourceLinks = [
 ];
 
 // Placés après « Ressources », dans cet ordre (demande de Mazunda, 20/09/2026).
+// « Première visite » est juste avant « Contact » (demande de Mazunda, 28/11/2026) ;
+// « Gospel News », une revue, est passé dans « Ressources » pour lui laisser la place.
 const trailingLinks = [
   { href: '/eglise', label: 'À propos' },
+  { href: '/visite', label: 'Première visite' },
   { href: '/contact', label: 'Contact' }
 ];
 
