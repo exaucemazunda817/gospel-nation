@@ -1,6 +1,11 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { SESSION_COOKIE_NAME, verifySessionToken } from '@/lib/session';
+import {
+  PASTOR_SESSION_COOKIE_NAME,
+  SESSION_COOKIE_NAME,
+  verifyPastorSessionToken,
+  verifySessionToken
+} from '@/lib/session';
 
 // Vérification de la session admin DANS chaque route et page d'administration
 // (audit de sécurité du 17/10/2026). Avant, seul src/proxy.ts protégeait
@@ -16,5 +21,19 @@ export async function isAdmin(): Promise<boolean> {
 /** À appeler en tête de chaque route /api/admin : `null` si l'accès est permis. */
 export async function requireAdmin(): Promise<NextResponse | null> {
   if (await isAdmin()) return null;
+  return NextResponse.json({ error: 'Non authentifié.' }, { status: 401 });
+}
+
+// Espace pasteurs (01/12/2026) : ouvert avec le mot de passe des pasteurs
+// (PASTORS_PASSWORD) ; un administrateur connecté y a aussi accès.
+export async function isPastor(): Promise<boolean> {
+  const jar = await cookies();
+  if (await verifyPastorSessionToken(jar.get(PASTOR_SESSION_COOKIE_NAME)?.value)) return true;
+  return verifySessionToken(jar.get(SESSION_COOKIE_NAME)?.value);
+}
+
+/** À appeler en tête de chaque route /api/pasteurs : `null` si l'accès est permis. */
+export async function requirePastor(): Promise<NextResponse | null> {
+  if (await isPastor()) return null;
   return NextResponse.json({ error: 'Non authentifié.' }, { status: 401 });
 }

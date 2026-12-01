@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { sendAppointmentConfirmation } from "@/lib/email";
 import { EARLIEST_APPOINTMENT_TIME, formatTimeFr, isValidAppointmentTime } from "@/lib/appointments";
 import { requireAdmin } from '@/lib/admin-auth';
+import { staffUpdateAppointment } from '@/lib/appointments-server';
 
 const VALID_STATUSES: readonly AppointmentStatus[] = ["PENDING", "CONFIRMED", "DECLINED", "DONE"];
 
@@ -21,7 +22,24 @@ export async function POST(
   const denied = await requireAdmin();
   if (denied) return denied;
   const { id } = await params;
-  const { status, pastorNote, time } = await request.json();
+  let body: Record<string, unknown>;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Requête invalide." }, { status: 400 });
+  }
+
+  // Rendez-vous réservés sur un créneau (01/12/2026) : mêmes actions que dans
+  // l'espace pasteurs (annuler, marquer fait, note).
+  if (typeof body?.action === "string") {
+    const result = await staffUpdateAppointment(id, body);
+    if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });
+    return NextResponse.json({ ok: true, email: "not-applicable" });
+  }
+
+  // Anciennes demandes, sans créneau : confirmation à la main avec une heure.
+  const { status, pastorNote } = body;
+  const time = typeof body.time === "string" ? body.time : "";
 
   if (!isAppointmentStatus(status)) {
     return NextResponse.json({ error: "Statut invalide." }, { status: 400 });

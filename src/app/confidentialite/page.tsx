@@ -39,7 +39,11 @@ export default function ConfidentialitePage() {
                 devenir membre ou autre), sujet et message.
               </li>
               <li>
-                <strong>Demande de rendez-vous pastoral :</strong> nom, téléphone, e-mail (facultatif) et motif.
+                <strong>Rendez-vous avec un pasteur (entretien ou suivi) :</strong> nom, téléphone, e-mail, motif et
+                créneau choisi. Ces informations sont transmises aux pasteurs (boîte e-mail commune des pasteurs et
+                espace pasteurs protégé par mot de passe) pour préparer le rendez-vous. Pour un suivi, votre téléphone
+                ou votre e-mail est comparé à la liste des membres de l&apos;église. Le calendrier public n&apos;affiche
+                que « libre » ou « occupé », jamais votre nom.
               </li>
               <li>
                 <strong>Première visite :</strong> prénom, nom, jour de la visite, nombre de personnes qui vous
@@ -108,7 +112,8 @@ export default function ConfidentialitePage() {
             <>
               <p>
                 Les données des membres, des messages et des rendez-vous ne sont consultables que par les
-                administrateurs de l&apos;église, depuis un espace protégé par mot de passe. Les annonces de première
+                administrateurs de l&apos;église, depuis un espace protégé par mot de passe. Les rendez-vous sont aussi
+                consultables par les pasteurs, dans leur propre espace protégé par un autre mot de passe. Les annonces de première
                 visite sont consultées dans ce même espace : l&apos;équipe d&apos;accueil n&apos;en reçoit que le nom
                 et le nombre de personnes attendues, jamais votre téléphone, votre e-mail ni votre demande de prière.
                 Nous ne vendons pas vos

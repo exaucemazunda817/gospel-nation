@@ -24,7 +24,9 @@ const resourceLinks = [
   { href: '/temoignages', label: 'Témoignages' },
   { href: '/services', label: 'Offres et services' },
   { href: '/emplois', label: 'Emplois' },
-  { href: '/rendez-vous', label: 'Prendre rendez-vous' }
+  { href: '/rendez-vous', label: 'Prendre rendez-vous' },
+  // Espace pasteurs (mot de passe), « caché » en fin de Ressources (Mazunda, 01/12/2026).
+  { href: '/pasteurs', label: 'Espace pasteurs' }
 ];
 
 // Placés après « Ressources », dans cet ordre (demande de Mazunda, 20/09/2026).

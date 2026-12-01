@@ -14,7 +14,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!(await isAdmin())) redirect('/admin/login');
   const [pendingTemoignages, pendingRendezVous, pendingOffres, totalMembres, unreadMessages, upcomingVisits, subscribers] = await Promise.all([
     prisma.testimony.count({ where: { status: "PENDING" } }),
-    prisma.appointment.count({ where: { status: "PENDING" } }),
+    prisma.appointment.count({ where: { status: { in: ["PENDING", "CONFIRMED"] }, preferredDate: { gte: todayInKinshasa() } } }),
     prisma.memberOffer.count({ where: { status: "PENDING" } }),
     prisma.user.count({ where: { role: "MEMBER" } }),
     prisma.contactMessage.count({ where: { isRead: false } }),

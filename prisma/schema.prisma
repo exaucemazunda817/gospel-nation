@@ -31,6 +31,14 @@ enum AppointmentStatus {
   CONFIRMED
   DECLINED
   DONE
+  CANCELLED // annulé par la personne (lien de l'e-mail), un pasteur ou l'admin : le créneau est libéré
+}
+
+/// Entretien : première rencontre d'une personne qui découvre l'église, une
+/// seule fois. Suivi : accompagnement d'un membre, autant de fois que nécessaire.
+enum AppointmentKind {
+  ENTRETIEN
+  SUIVI
 }
 
 /// Compte applicatif. `clerkUserId` relie ce profil à l'identité Clerk (auth) —
@@ -259,7 +267,7 @@ model MemberOffer {
   @@map("member_offers")
 }
 
-/// Demande de rendez-vous avec le pasteur.
+/// Rendez-vous avec un pasteur (entretien ou suivi), réservé sur un créneau.
 model Appointment {
   id            String             @id @default(cuid())
   userId        String?
@@ -271,18 +279,41 @@ model Appointment {
   preferredDate DateTime
   status        AppointmentStatus  @default(PENDING)
   pastorNote    String?
-  // Heure précise du rendez-vous (« 16:30 », format HH:MM), fixée par l'admin à
-  // la confirmation : le pasteur reçoit le mardi à partir de 16h, chaque
-  // personne a sa propre heure. Nulle tant que le rendez-vous n'est pas confirmé.
+  // Heure précise du rendez-vous (« 16:30 », format HH:MM). Avec les créneaux,
+  // c'est l'heure du créneau. Pour les anciennes demandes, l'admin la fixait à
+  // la confirmation. Nulle tant que le rendez-vous n'est pas confirmé.
   confirmedTime String?
   // Renseigné quand l'e-mail de confirmation est parti : évite un doublon si
   // l'admin recoche « Confirmer » et permet d'afficher l'état dans l'admin.
   confirmationEmailSentAt DateTime?
 
+  // Créneaux (01/12/2026) : le visiteur réserve lui-même un créneau libre,
+  // le rendez-vous est fixé aussitôt. Les anciennes demandes n'ont ni pasteur
+  // ni créneau (champs nuls) et gardent la confirmation à la main.
+  kind      AppointmentKind @default(ENTRETIEN)
+  // Identifiant du pasteur (`PASTORS` dans src/lib/appointments.ts).
+  pastor    String?
+  // Heure de début du créneau, « 16:30 ».
+  slotTime  String?
+  // « pasteur|2026-12-09|16:30 », unique : un créneau ne peut être pris
+  // qu'une fois, même si deux personnes valident à la même seconde. Remis à
+  // nul quand le rendez-vous est annulé, ce qui libère le créneau.
+  slotKey   String?  @unique
+  // 9 derniers chiffres du téléphone : reconnaître la même personne
+  // (un seul entretien par personne, un seul rendez-vous à venir à la fois).
+  phoneKey  String?
+  // Jeton du lien « annuler mon rendez-vous » de l'e-mail de confirmation.
+  cancelToken String? @unique
+  cancelledAt DateTime?
+  // Renseigné quand l'alerte est partie vers la boîte des pasteurs.
+  pastorAlertSentAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([status])
+  @@index([phoneKey])
+  @@index([preferredDate])
   @@map("appointments")
 }
 

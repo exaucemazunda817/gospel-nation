@@ -3,7 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export default function AdminLoginForm() {
+// Sert aussi à l'espace pasteurs (01/12/2026), avec une autre adresse de connexion.
+export default function AdminLoginForm({
+  endpoint = "/api/session/login",
+  redirectTo = "/admin",
+}: {
+  endpoint?: string;
+  redirectTo?: string;
+} = {}) {
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -15,7 +22,7 @@ export default function AdminLoginForm() {
     setError(null);
 
     try {
-      const res = await fetch("/api/session/login", {
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ password }),
@@ -26,7 +33,7 @@ export default function AdminLoginForm() {
         setLoading(false);
         return;
       }
-      router.push("/admin");
+      router.push(redirectTo);
       router.refresh();
     } catch {
       setError("Impossible de se connecter — vérifiez votre connexion.");

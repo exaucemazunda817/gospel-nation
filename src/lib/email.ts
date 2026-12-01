@@ -1,5 +1,5 @@
 import { church } from '@/lib/content';
-import { formatTimeFr } from '@/lib/appointments';
+import { formatTimeFr, kindLabel, pastorName, slotEnd } from '@/lib/appointments';
 import { formatVisitDay, formatVisitDayWithYear, peopleLabel, totalPeople, visitServiceFor } from '@/lib/visits';
 
 // Envoi d'e-mails via Resend (https://resend.com), par simple appel HTTP : pas
@@ -45,6 +45,8 @@ async function sendEmail(params: {
   text: string;
   html: string;
   headers?: Record<string, string>;
+  // Adresse de réponse (ex. : l'alerte aux pasteurs répond directement à la personne).
+  replyTo?: string;
 }): Promise<EmailResult> {
   if (!isEmailConfigured()) return { ok: false, reason: 'not-configured' };
   if (!isValidEmail(params.to)) return { ok: false, reason: 'invalid-address' };
@@ -62,7 +64,8 @@ async function sendEmail(params: {
         subject: params.subject,
         text: params.text,
         html: params.html,
-        ...(params.headers ? { headers: params.headers } : {})
+        ...(params.headers ? { headers: params.headers } : {}),
+        ...(params.replyTo && isValidEmail(params.replyTo) ? { reply_to: params.replyTo } : {})
       }),
       signal: AbortSignal.timeout(SEND_TIMEOUT_MS)
     });
@@ -99,22 +102,35 @@ export async function sendAppointmentConfirmation(appointment: {
   time: string;
   // Vrai quand l'heure a changé après un premier e-mail de confirmation.
   updated?: boolean;
+  // Créneaux (01/12/2026) : pasteur, nature du rendez-vous et lien d'annulation.
+  pastor?: string | null;
+  kind?: string;
+  cancelToken?: string | null;
 }): Promise<EmailResult> {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || '';
+  const who = appointment.pastor ? pastorName(appointment.pastor) : 'Le pasteur';
   const date = `${formatLongDate(appointment.preferredDate)} à ${formatTimeFr(appointment.time)}`;
+  const what = appointment.kind ? kindLabel(appointment.kind).toLowerCase() : 'rendez-vous';
   const intro = appointment.updated
     ? "L'heure de votre rendez-vous a changé."
-    : 'Votre demande de rendez-vous est confirmée.';
+    : appointment.pastor
+      ? `Votre ${what} est fixé.`
+      : 'Votre demande de rendez-vous est confirmée.';
   // L'adresse du site contient un tiret long : dans un e-mail, une virgule se lit mieux.
   const place = `${church.address.replace(' — ', ', ')}, ${church.city}`;
-  const contactLine = siteUrl
-    ? `En cas d'empêchement, merci de nous prévenir depuis la page contact : ${siteUrl}/contact`
-    : "En cas d'empêchement, merci de prévenir l'église.";
+  const cancelUrl = siteUrl && appointment.cancelToken
+    ? `${siteUrl}/rendez-vous/annuler?t=${encodeURIComponent(appointment.cancelToken)}`
+    : '';
+  const contactLine = cancelUrl
+    ? `En cas d'empêchement, merci d'annuler pour libérer le créneau : ${cancelUrl}`
+    : siteUrl
+      ? `En cas d'empêchement, merci de nous prévenir depuis la page contact : ${siteUrl}/contact`
+      : "En cas d'empêchement, merci de prévenir l'église.";
 
   const text = [
     `Bonjour ${appointment.requesterName},`,
     '',
-    `${intro} Le pasteur vous recevra le ${date}.`,
+    `${intro} ${who} vous recevra le ${date}.`,
     '',
     `Lieu : ${place}`,
     '',
@@ -123,11 +139,17 @@ export async function sendAppointmentConfirmation(appointment: {
     `${church.name}`
   ].join('\n');
 
+  const contactHtml = cancelUrl
+    ? `En cas d'empêchement, merci d'<a href="${escapeHtml(cancelUrl)}">annuler votre rendez-vous</a> pour libérer le créneau.`
+    : siteUrl
+      ? `En cas d'empêchement, merci de nous prévenir depuis la <a href="${escapeHtml(siteUrl)}/contact">page contact</a>.`
+      : "En cas d'empêchement, merci de prévenir l'église.";
+
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a14">
 <p>Bonjour ${escapeHtml(appointment.requesterName)},</p>
-<p>${escapeHtml(intro)} Le pasteur vous recevra le <strong>${escapeHtml(date)}</strong>.</p>
+<p>${escapeHtml(intro)} ${escapeHtml(who)} vous recevra le <strong>${escapeHtml(date)}</strong>.</p>
 <p><strong>Lieu :</strong> ${escapeHtml(place)}</p>
-<p>${siteUrl ? `En cas d'empêchement, merci de nous prévenir depuis la <a href="${escapeHtml(siteUrl)}/contact">page contact</a>.` : "En cas d'empêchement, merci de prévenir l'église."}</p>
+<p>${contactHtml}</p>
 <p>${escapeHtml(church.name)}</p>
 </div>`;
 
@@ -135,10 +157,132 @@ export async function sendAppointmentConfirmation(appointment: {
     to: appointment.requesterEmail,
     subject: appointment.updated
       ? 'Votre rendez-vous avec le pasteur : nouvelle heure'
-      : 'Votre rendez-vous avec le pasteur est confirmé',
+      : appointment.pastor
+        ? `Votre rendez-vous est fixé : ${who}, ${formatLongDate(appointment.preferredDate)}`
+        : 'Votre rendez-vous avec le pasteur est confirmé',
     text,
     html
   });
+}
+
+// Adresse de la boîte commune des pasteurs (ex. pasteurs@eglisegospelnation.com).
+function pastorsAddress(): string {
+  return (process.env.PASTORS_NOTIFY_EMAIL || '').trim();
+}
+
+export function isPastorsAlertConfigured(): boolean {
+  return Boolean(pastorsAddress()) && isEmailConfigured();
+}
+
+// Alerte à la boîte commune des pasteurs : un rendez-vous vient d'être fixé ou
+// annulé. Elle contient les informations utiles à l'entretien (coordonnées et
+// motif) : la boîte est privée, réservée aux pasteurs. « Répondre » écrit
+// directement à la personne si elle a donné son adresse.
+export async function sendPastorsAppointmentAlert(a: {
+  event: 'booked' | 'cancelled';
+  cancelledBy?: string;
+  kind: string;
+  pastor: string | null;
+  preferredDate: Date;
+  time: string;
+  requesterName: string;
+  requesterPhone: string;
+  requesterEmail: string | null;
+  reason: string;
+  memberFound: boolean;
+}): Promise<EmailResult> {
+  const to = pastorsAddress();
+  if (!to) return { ok: false, reason: 'not-configured' };
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || '';
+  const who = pastorName(a.pastor);
+  const what = kindLabel(a.kind);
+  const when = `${formatLongDate(a.preferredDate)}, ${formatTimeFr(a.time)} – ${formatTimeFr(slotEnd(a.time))}`;
+  const memberLine =
+    a.kind === 'SUIVI'
+      ? a.memberFound
+        ? 'Membre reconnu dans la liste des membres du site.'
+        : "Attention : téléphone et e-mail introuvables dans la liste des membres du site (à vérifier)."
+      : '';
+  const space = siteUrl ? `${siteUrl}/pasteurs` : '';
+  const headline =
+    a.event === 'booked'
+      ? `Nouveau rendez-vous fixé avec le ${who} :`
+      : `Rendez-vous annulé${a.cancelledBy ? ` (${a.cancelledBy})` : ''}, le créneau est de nouveau libre :`;
+
+  const lines = [
+    'Bonjour,',
+    '',
+    headline,
+    '',
+    `${what} · ${when}`,
+    `Personne : ${a.requesterName}`,
+    `Téléphone : ${a.requesterPhone}`,
+    a.requesterEmail ? `E-mail : ${a.requesterEmail}` : '',
+    memberLine,
+    '',
+    a.event === 'booked' ? `Motif : ${a.reason}` : '',
+    '',
+    space ? `Tous les rendez-vous (espace pasteurs) : ${space}` : '',
+    '',
+    church.name
+  ];
+  const text = lines
+    .filter((line, index, all) => line !== '' || (index > 0 && all[index - 1] !== ''))
+    .join('\n');
+
+  const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a14">
+<p>Bonjour,</p>
+<p>${escapeHtml(headline)}</p>
+<p><strong>${escapeHtml(what)}</strong> · <strong>${escapeHtml(when)}</strong><br>
+Personne : ${escapeHtml(a.requesterName)}<br>
+Téléphone : ${escapeHtml(a.requesterPhone)}${a.requesterEmail ? `<br>E-mail : ${escapeHtml(a.requesterEmail)}` : ''}</p>
+${memberLine ? `<p>${escapeHtml(memberLine)}</p>` : ''}
+${a.event === 'booked' ? `<p><strong>Motif :</strong><br>${escapeHtml(a.reason).replace(/\n/g, '<br>')}</p>` : ''}
+${space ? `<p><a href="${escapeHtml(space)}">Tous les rendez-vous (espace pasteurs)</a></p>` : ''}
+<p>${escapeHtml(church.name)}</p>
+</div>`;
+
+  const subject =
+    a.event === 'booked'
+      ? `${what} fixé : ${a.requesterName}, ${formatLongDate(a.preferredDate)} à ${formatTimeFr(a.time)} (${who})`
+      : `Annulé : ${a.requesterName}, ${formatLongDate(a.preferredDate)} à ${formatTimeFr(a.time)} (${who})`;
+
+  return sendEmail({
+    to,
+    subject: subject.slice(0, 180),
+    text,
+    html,
+    replyTo: a.requesterEmail ?? undefined
+  });
+}
+
+// Prévient la personne quand un pasteur ou l'admin annule son rendez-vous.
+export async function sendAppointmentCancelledByChurch(a: {
+  requesterName: string;
+  requesterEmail: string;
+  pastor: string | null;
+  preferredDate: Date;
+  time: string;
+}): Promise<EmailResult> {
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || '';
+  const who = pastorName(a.pastor);
+  const date = `${formatLongDate(a.preferredDate)} à ${formatTimeFr(a.time)}`;
+  const again = siteUrl ? `${siteUrl}/rendez-vous` : '';
+  const text = [
+    `Bonjour ${a.requesterName},`,
+    '',
+    `Votre rendez-vous avec le ${who} du ${date} ne pourra pas avoir lieu. Nous vous prions de nous en excuser.`,
+    again ? `Vous pouvez choisir un autre créneau ici : ${again}` : '',
+    '',
+    church.name
+  ].join('\n');
+  const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a14">
+<p>Bonjour ${escapeHtml(a.requesterName)},</p>
+<p>Votre rendez-vous avec le ${escapeHtml(who)} du <strong>${escapeHtml(date)}</strong> ne pourra pas avoir lieu. Nous vous prions de nous en excuser.</p>
+${again ? `<p><a href="${escapeHtml(again)}">Choisir un autre créneau</a></p>` : ''}
+<p>${escapeHtml(church.name)}</p>
+</div>`;
+  return sendEmail({ to: a.requesterEmail, subject: 'Votre rendez-vous est annulé', text, html });
 }
 
 // E-mail de candidature : le CV et la lettre rédigés par l'agent partent au

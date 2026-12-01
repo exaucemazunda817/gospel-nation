@@ -48,29 +48,51 @@ async function hmacKey(): Promise<CryptoKey> {
   );
 }
 
-// Empreinte du mot de passe admin, glissée dans le jeton (audit du
-// 17/10/2026) : changer ADMIN_PASSWORD rend aussitôt invalides toutes les
-// sessions ouvertes. Avec un mot de passe partagé, c'est le seul moyen de
-// fermer l'accès d'une personne qui quitte l'équipe ou d'un cookie copié.
-async function passwordFingerprint(): Promise<string | null> {
-  const password = adminPassword();
+// Deux espaces, deux mots de passe, deux cookies :
+// - ADMIN : l'espace admin (ADMIN_PASSWORD, cookie gn_admin_session) ;
+// - PASTOR : l'espace pasteurs (PASTORS_PASSWORD, cookie gn_pastor_session),
+//   ajouté le 01/12/2026 pour que les pasteurs voient leurs rendez-vous sans
+//   avoir accès au reste de l'admin (membres, dons…).
+export type SessionRole = "ADMIN" | "PASTOR";
+
+export const PASTOR_SESSION_COOKIE_NAME = "gn_pastor_session";
+
+export function pastorsPassword(): string | undefined {
+  return process.env.PASTORS_PASSWORD;
+}
+
+function passwordFor(role: SessionRole): string | undefined {
+  return role === "ADMIN" ? adminPassword() : pastorsPassword();
+}
+
+// Empreinte du mot de passe, glissée dans le jeton (audit du 17/10/2026) :
+// changer le mot de passe rend aussitôt invalides toutes les sessions ouvertes.
+// Avec un mot de passe partagé, c'est le seul moyen de fermer l'accès d'une
+// personne qui quitte l'équipe ou d'un cookie copié. Le rôle entre dans
+// l'empreinte : un jeton pasteur ne vaut jamais pour l'admin, même si les deux
+// mots de passe étaient identiques.
+async function passwordFingerprint(role: SessionRole): Promise<string | null> {
+  const password = passwordFor(role);
   if (!password) return null;
   const digest = new Uint8Array(
-    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${getSecret()}:${password}`))
+    await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(role === "ADMIN" ? `${getSecret()}:${password}` : `${getSecret()}:${role}:${password}`)
+    )
   );
   return toBase64Url(digest).slice(0, 22);
 }
 
-export async function createSessionToken(): Promise<string> {
-  const pv = await passwordFingerprint();
-  const payload = JSON.stringify({ role: "ADMIN", pv, exp: Date.now() + SESSION_DURATION_MS });
+async function createToken(role: SessionRole): Promise<string> {
+  const pv = await passwordFingerprint(role);
+  const payload = JSON.stringify({ role, pv, exp: Date.now() + SESSION_DURATION_MS });
   const payloadBytes = new TextEncoder().encode(payload);
   const key = await hmacKey();
   const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, payloadBytes));
   return `${toBase64Url(payloadBytes)}.${toBase64Url(signature)}`;
 }
 
-export async function verifySessionToken(token: string | undefined): Promise<boolean> {
+async function verifyToken(token: string | undefined, role: SessionRole): Promise<boolean> {
   if (!token) return false;
   const [payloadPart, signaturePart] = token.split(".");
   if (!payloadPart || !signaturePart) return false;
@@ -87,13 +109,30 @@ export async function verifySessionToken(token: string | undefined): Promise<boo
       pv?: string | null;
       exp: number;
     };
+    if (payload.role !== role) return false;
     if (payload.exp <= Date.now()) return false;
-    const pv = await passwordFingerprint();
+    const pv = await passwordFingerprint(role);
     if (!pv || payload.pv !== pv) return false;
-    return payload.role === "ADMIN";
+    return true;
   } catch {
     return false;
   }
+}
+
+export function createSessionToken(): Promise<string> {
+  return createToken("ADMIN");
+}
+
+export function verifySessionToken(token: string | undefined): Promise<boolean> {
+  return verifyToken(token, "ADMIN");
+}
+
+export function createPastorSessionToken(): Promise<string> {
+  return createToken("PASTOR");
+}
+
+export function verifyPastorSessionToken(token: string | undefined): Promise<boolean> {
+  return verifyToken(token, "PASTOR");
 }
 
 export const SESSION_MAX_AGE_SECONDS = SESSION_DURATION_MS / 1000;

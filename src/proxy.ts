@@ -1,6 +1,11 @@
 import { clerkMiddleware } from "@clerk/nextjs/server";
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/session";
+import {
+  PASTOR_SESSION_COOKIE_NAME,
+  SESSION_COOKIE_NAME,
+  verifyPastorSessionToken,
+  verifySessionToken,
+} from "@/lib/session";
 import { isClerkConfigured } from "@/lib/clerk-configured";
 
 async function guardAdmin(request: NextRequest) {
@@ -19,6 +24,23 @@ async function guardAdmin(request: NextRequest) {
         return NextResponse.json({ error: "Non authentifié." }, { status: 401 });
       }
       return NextResponse.redirect(new URL("/admin/login", request.url));
+    }
+  }
+
+  // Espace pasteurs (01/12/2026) : mot de passe des pasteurs, ou session admin.
+  // Première barrière ; chaque page et route revérifie (isPastor / requirePastor).
+  if (pathname.startsWith("/pasteurs") || pathname.startsWith("/api/pasteurs")) {
+    if (pathname === "/pasteurs/connexion" || pathname === "/api/pasteurs/login" || pathname === "/api/pasteurs/logout") {
+      return NextResponse.next();
+    }
+    const allowed =
+      (await verifyPastorSessionToken(request.cookies.get(PASTOR_SESSION_COOKIE_NAME)?.value)) ||
+      (await verifySessionToken(request.cookies.get(SESSION_COOKIE_NAME)?.value));
+    if (!allowed) {
+      if (pathname.startsWith("/api/")) {
+        return NextResponse.json({ error: "Non authentifié." }, { status: 401 });
+      }
+      return NextResponse.redirect(new URL("/pasteurs/connexion", request.url));
     }
   }
 
