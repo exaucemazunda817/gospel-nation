@@ -3,7 +3,7 @@ import { church } from '@/lib/content';
 import BookingCalendar from './BookingCalendar';
 import PageHero from '@/components/PageHero';
 import Reveal from '@/components/Reveal';
-import { PASTORS, formatTimeFr } from '@/lib/appointments';
+import { PASTORS, pastorScheduleLabel } from '@/lib/appointments';
 
 export const metadata: Metadata = {
   title: 'Rendez-vous pastoral',
@@ -15,7 +15,7 @@ const infoItems = [
   {
     label: 'Les pasteurs reçoivent',
     value: PASTORS.map(
-      (p) => `${p.name.replace('Pasteur ', '')} : le ${p.dayLabel}, ${formatTimeFr(p.start)} – ${formatTimeFr(p.end)}`
+      (p) => `${p.name.replace('Pasteur ', '')} : ${pastorScheduleLabel(p)}`
     ).join(' · '),
     path: (
       <>

@@ -8,37 +8,41 @@
 // confirmation à la main). Un créneau = un pasteur, un jour, une heure : la base
 // l'empêche d'être pris deux fois (colonne `slotKey` unique).
 
-export type Pastor = {
-  slug: string;
-  name: string; // « Pasteur Kanda Kabangu »
+// Une plage de réception : un jour de la semaine, une heure de début et de fin.
+export type Availability = {
   weekday: number; // 0 = dimanche … 6 = samedi
   dayLabel: string; // « mercredi »
   start: string; // « 16:30 »
   end: string; // « 18:30 » (le dernier créneau se termine à cette heure)
-  color: string; // couleur du pasteur dans le calendrier
 };
 
-// Pasteur Kanda Kabangu : le mercredi de 16h30 à 18h30 (Mazunda, 01/12/2026).
-// Pasteur Moïse Ngiene : le mardi. Heures non précisées par Mazunda : même plage
-// que le mercredi en attendant (à changer ici si besoin, rien d'autre à toucher).
+export type Pastor = {
+  slug: string;
+  name: string; // « Pasteur Kanda Kabangu »
+  color: string; // couleur du pasteur dans le calendrier
+  availability: readonly Availability[];
+};
+
+// Horaires donnés par Mazunda le 01/12/2026 :
+// - Pasteur Kanda Kabangu : le mercredi de 16h30 à 18h30 ;
+// - Pasteur Moïse Ngiene : le mercredi aux mêmes heures, et le dimanche de 12h30
+//   à 13h (pas le mardi).
+// Pour changer un horaire, modifier seulement cette liste.
 export const PASTORS: readonly Pastor[] = [
   {
     slug: 'kanda-kabangu',
     name: 'Pasteur Kanda Kabangu',
-    weekday: 3,
-    dayLabel: 'mercredi',
-    start: '16:30',
-    end: '18:30',
-    color: '#d28943'
+    color: '#d28943',
+    availability: [{ weekday: 3, dayLabel: 'mercredi', start: '16:30', end: '18:30' }]
   },
   {
     slug: 'moise-ngiene',
     name: 'Pasteur Moïse Ngiene',
-    weekday: 2,
-    dayLabel: 'mardi',
-    start: '16:30',
-    end: '18:30',
-    color: '#4f9fd1'
+    color: '#4f9fd1',
+    availability: [
+      { weekday: 3, dayLabel: 'mercredi', start: '16:30', end: '18:30' },
+      { weekday: 0, dayLabel: 'dimanche', start: '12:30', end: '13:00' }
+    ]
   }
 ];
 
@@ -90,10 +94,10 @@ function fromMinutes(total: number): string {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
 
-/** Heures de début des créneaux d'un pasteur : 16:30, 17:00, 17:30, 18:00. */
-export function slotTimes(pastor: Pastor): string[] {
+/** Heures de début des créneaux d'une plage : 16:30, 17:00, 17:30, 18:00. */
+export function slotTimes(window: Availability): string[] {
   const out: string[] = [];
-  for (let t = toMinutes(pastor.start); t + SLOT_MINUTES <= toMinutes(pastor.end); t += SLOT_MINUTES) {
+  for (let t = toMinutes(window.start); t + SLOT_MINUTES <= toMinutes(window.end); t += SLOT_MINUTES) {
     out.push(fromMinutes(t));
   }
   return out;
@@ -103,10 +107,22 @@ export function slotEnd(time: string): string {
   return fromMinutes(toMinutes(time) + SLOT_MINUTES);
 }
 
+/** Plage de réception d'un pasteur un jour donné de la semaine, sinon null. */
+export function availabilityOn(pastor: Pastor, weekday: number): Availability | null {
+  return pastor.availability.find((a) => a.weekday === weekday) ?? null;
+}
+
 // « 16:30 » devient « 16h30 », « 17:00 » devient « 17h ».
 export function formatTimeFr(time: string): string {
   const [hours, minutes] = time.split(':');
   return minutes === '00' ? `${Number(hours)}h` : `${Number(hours)}h${minutes}`;
+}
+
+/** « le mercredi, 16h30 – 18h30 et le dimanche, 12h30 – 13h » */
+export function pastorScheduleLabel(pastor: Pastor): string {
+  return pastor.availability
+    .map((a) => `le ${a.dayLabel}, ${formatTimeFr(a.start)} – ${formatTimeFr(a.end)}`)
+    .join(' et ');
 }
 
 // Anciennes demandes (avant les créneaux) : l'admin fixait l'heure à la main,
@@ -160,7 +176,7 @@ export function bookableDays(now: Date = new Date()): BookableDay[] {
   for (let i = 1; i <= BOOKING_HORIZON_DAYS; i++) {
     const day = addDays(today, i);
     for (const pastor of PASTORS) {
-      if (day.getUTCDay() === pastor.weekday) out.push({ date: dateKey(day), pastor: pastor.slug });
+      if (availabilityOn(pastor, day.getUTCDay())) out.push({ date: dateKey(day), pastor: pastor.slug });
     }
   }
   return out;
@@ -168,8 +184,8 @@ export function bookableDays(now: Date = new Date()): BookableDay[] {
 
 /** Vérifie qu'un créneau demandé existe vraiment et peut encore être réservé. */
 export function isBookableSlot(pastor: Pastor, day: Date, time: string, now: Date = new Date()): boolean {
-  if (day.getUTCDay() !== pastor.weekday) return false;
-  if (!slotTimes(pastor).includes(time)) return false;
+  const window = availabilityOn(pastor, day.getUTCDay());
+  if (!window || !slotTimes(window).includes(time)) return false;
   const today = todayKinshasa(now);
   return day.getTime() > today.getTime() && day.getTime() <= addDays(today, BOOKING_HORIZON_DAYS).getTime();
 }

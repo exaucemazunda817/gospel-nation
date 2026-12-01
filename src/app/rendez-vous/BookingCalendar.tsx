@@ -7,6 +7,7 @@ import {
   KINDS,
   PASTORS,
   formatAppointmentDay,
+  pastorScheduleLabel,
   formatTimeFr,
   parseDateKey,
   pastorBySlug,
@@ -68,6 +69,9 @@ export default function BookingCalendar() {
   const [kind, setKind] = useState<AppointmentKindValue | null>(null);
   const [filter, setFilter] = useState<string>('all');
   const [month, setMonth] = useState<string | null>(null);
+  // Jour touché dans le calendrier (un jour peut réunir plusieurs pasteurs),
+  // puis pasteur et heure choisis parmi ses créneaux.
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedDay, setSelectedDay] = useState<DayAvailability | null>(null);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -118,9 +122,16 @@ export default function BookingCalendar() {
   const currentMonth = month && months.includes(month) ? month : months[0] ?? null;
   const monthIndex = currentMonth ? months.indexOf(currentMonth) : -1;
 
-  function chooseDay(entry: DayAvailability) {
-    setSelectedDay(entry);
+  function chooseDate(date: string) {
+    setSelectedDate(date);
+    setSelectedDay(null);
     setSelectedTime(null);
+    setError(null);
+  }
+
+  function chooseSlot(entry: DayAvailability, time: string) {
+    setSelectedDay(entry);
+    setSelectedTime(time);
     setError(null);
   }
 
@@ -152,9 +163,8 @@ export default function BookingCalendar() {
         setError(data.error ?? 'Une erreur est survenue.');
         if (data.code === 'slot-taken') {
           // Le créneau vient d'être pris : on recharge le calendrier.
-          const fresh = await load();
-          const again = fresh?.find((d) => d.date === selectedDay.date && d.pastor === selectedDay.pastor) ?? null;
-          setSelectedDay(again);
+          await load();
+          setSelectedDay(null);
           setSelectedTime(null);
         }
         return;
@@ -299,29 +309,36 @@ export default function BookingCalendar() {
                     </div>
                   );
                 }
-                const entry = entries[0];
-                const pastor = pastorBySlug(entry.pastor)!;
-                const free = entry.slots.filter((s) => !s.taken).length;
-                const isSelected = selectedDay?.date === date && selectedDay.pastor === entry.pastor;
-                const label = `${formatAppointmentDay(parseDateKey(date)!)}, ${pastor.name}, ${
+                const free = entries.reduce((n, e) => n + e.slots.filter((x) => !x.taken).length, 0);
+                const isSelected = selectedDate === date;
+                const names = entries.map((e) => pastorBySlug(e.pastor)!.name).join(' et ');
+                const label = `${formatAppointmentDay(parseDateKey(date)!)}, ${names}, ${
                   free === 0 ? 'complet' : `${free} créneau${free > 1 ? 'x' : ''} libre${free > 1 ? 's' : ''}`
                 }`;
+                // Une barre de couleur par pasteur qui reçoit ce jour-là (grise si complet).
+                const colors = entries.map((e) =>
+                  e.slots.every((x) => x.taken) ? '#b9b2a3' : pastorBySlug(e.pastor)!.color
+                );
+                const bar =
+                  colors.length === 1
+                    ? colors[0]
+                    : `linear-gradient(to right, ${colors.map((c, k) => `${c} ${(k * 100) / colors.length}% ${((k + 1) * 100) / colors.length}%`).join(', ')})`;
                 return (
                   <button
                     key={date}
                     type="button"
-                    onClick={() => chooseDay(entry)}
+                    onClick={() => chooseDate(date)}
                     aria-label={label}
                     aria-pressed={isSelected}
-                    className={`relative flex h-12 flex-col items-center justify-start gap-0.5 rounded-lg pt-1.5 text-sm font-semibold transition-colors sm:h-14 ${
+                    className={`relative flex h-12 flex-col items-center justify-start gap-0.5 overflow-hidden rounded-lg pt-1.5 text-sm font-semibold transition-colors sm:h-14 ${
                       isSelected
                         ? 'bg-gn-ink text-gn-cream'
                         : free === 0
                           ? 'bg-gn-line/40 text-gn-ink/50'
                           : 'text-gn-ink hover:bg-gn-gold/10'
                     }`}
-                    style={{ boxShadow: `inset 0 -3px 0 ${free === 0 ? '#b9b2a3' : pastor.color}` }}
                   >
+                    <span className="absolute inset-x-0 bottom-0 h-[3px]" style={{ background: bar }} aria-hidden="true" />
                     {dayNumber}
                     {/* Sur téléphone, la case est étroite : seulement le nombre (le détail est lu par aria-label). */}
                     <span
@@ -349,7 +366,7 @@ export default function BookingCalendar() {
               {PASTORS.map((p) => (
                 <li key={p.slug} className="flex items-center gap-2">
                   <span className="h-2.5 w-2.5 rounded-full" style={{ background: p.color }} aria-hidden="true" />
-                  {p.name} : le {p.dayLabel}, {formatTimeFr(p.start)} – {formatTimeFr(p.end)}
+                  {p.name} : {pastorScheduleLabel(p)}
                 </li>
               ))}
               <li className="flex items-center gap-2">
@@ -360,47 +377,54 @@ export default function BookingCalendar() {
           </div>
         )}
 
-        {days && days.length > 0 && !selectedDay && (
+        {days && days.length > 0 && !selectedDate && (
           <p className="mt-3 text-sm text-gn-ink/70">
             Touchez un jour coloré pour voir ses créneaux. Le chiffre indique les créneaux encore libres.
           </p>
         )}
 
-        {selectedDay && selectedPastor && (
-          <div className="mt-4">
-            <p className="mb-2 text-sm text-gn-ink">
-              <span className="mr-2 inline-block h-2.5 w-2.5 rounded-full align-middle" style={{ background: selectedPastor.color }} aria-hidden="true" />
-              {selectedPastor.name}, {formatAppointmentDay(parseDateKey(selectedDay.date)!)}
-            </p>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Heure du rendez-vous">
-              {selectedDay.slots.map((slot) => {
-                const isChosen = selectedTime === slot.time;
-                return (
-                  <button
-                    key={slot.time}
-                    type="button"
-                    role="radio"
-                    aria-checked={isChosen}
-                    disabled={slot.taken}
-                    onClick={() => setSelectedTime(slot.time)}
-                    className={`flex min-h-[52px] flex-col items-center justify-center rounded-lg border px-2 text-sm font-semibold transition-colors ${
-                      slot.taken
-                        ? 'cursor-not-allowed border-gn-line bg-gn-line/40 text-gn-ink/45'
-                        : isChosen
-                          ? 'border-gn-ink bg-gn-ink text-gn-cream'
-                          : 'border-gn-line bg-white text-gn-ink hover:border-gn-gold'
-                    }`}
-                    style={!slot.taken && !isChosen ? { borderLeft: `4px solid ${selectedPastor.color}` } : undefined}
-                  >
-                    {formatTimeFr(slot.time)} – {formatTimeFr(slotEnd(slot.time))}
-                    <span className="text-[11px] font-medium">{slot.taken ? 'Occupé' : 'Libre'}</span>
-                  </button>
-                );
-              })}
-            </div>
-            {selectedDay.slots.every((s) => s.taken) && (
-              <p className="mt-2 text-sm text-gn-ink/70">Cette journée est complète : choisissez un autre jour.</p>
-            )}
+        {selectedDate && (
+          <div className="mt-4 space-y-5">
+            {(byDate.get(selectedDate) ?? []).map((entry) => {
+              const pastor = pastorBySlug(entry.pastor)!;
+              return (
+                <div key={entry.pastor}>
+                  <p className="mb-2 text-sm text-gn-ink">
+                    <span className="mr-2 inline-block h-2.5 w-2.5 rounded-full align-middle" style={{ background: pastor.color }} aria-hidden="true" />
+                    {pastor.name}, {formatAppointmentDay(parseDateKey(entry.date)!)}
+                  </p>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label={`Heure du rendez-vous avec le ${pastor.name}`}>
+                    {entry.slots.map((slot) => {
+                      const isChosen = selectedDay?.pastor === entry.pastor && selectedDay.date === entry.date && selectedTime === slot.time;
+                      return (
+                        <button
+                          key={slot.time}
+                          type="button"
+                          role="radio"
+                          aria-checked={isChosen}
+                          disabled={slot.taken}
+                          onClick={() => chooseSlot(entry, slot.time)}
+                          className={`flex min-h-[52px] flex-col items-center justify-center rounded-lg border px-2 text-sm font-semibold transition-colors ${
+                            slot.taken
+                              ? 'cursor-not-allowed border-gn-line bg-gn-line/40 text-gn-ink/45'
+                              : isChosen
+                                ? 'border-gn-ink bg-gn-ink text-gn-cream'
+                                : 'border-gn-line bg-white text-gn-ink hover:border-gn-gold'
+                          }`}
+                          style={!slot.taken && !isChosen ? { borderLeft: `4px solid ${pastor.color}` } : undefined}
+                        >
+                          {formatTimeFr(slot.time)} – {formatTimeFr(slotEnd(slot.time))}
+                          <span className="text-[11px] font-medium">{slot.taken ? 'Occupé' : 'Libre'}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {entry.slots.every((x) => x.taken) && (
+                    <p className="mt-2 text-sm text-gn-ink/70">Complet avec ce pasteur ce jour-là.</p>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </div>

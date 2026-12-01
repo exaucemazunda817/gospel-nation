@@ -6,6 +6,7 @@ import {
   formatTimeFr,
   kindLabel,
   pastorBySlug,
+  pastorScheduleLabel,
   slotEnd
 } from '@/lib/appointments';
 import type { ListedAppointment } from '@/lib/appointments-server';
@@ -50,7 +51,7 @@ export default function AppointmentsBoard({
         {PASTORS.map((p) => (
           <li key={p.slug} className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full" style={{ background: p.color }} aria-hidden="true" />
-            {p.name} : le {p.dayLabel}, {formatTimeFr(p.start)} – {formatTimeFr(p.end)}
+            {p.name} : {pastorScheduleLabel(p)}
           </li>
         ))}
       </ul>

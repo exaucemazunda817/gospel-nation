@@ -4,6 +4,7 @@ import type { Appointment } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import {
   PASTORS,
+  availabilityOn,
   bookableDays,
   dateKey,
   isAppointmentKind,
@@ -49,7 +50,10 @@ export async function getAvailability(now: Date = new Date()): Promise<Availabil
       return {
         date: d.date,
         pastor: d.pastor,
-        slots: slotTimes(pastor).map((time) => ({ time, taken: takenKeys.has(slotKey(pastor.slug, day, time)) }))
+        slots: slotTimes(availabilityOn(pastor, day.getUTCDay())!).map((time) => ({
+          time,
+          taken: takenKeys.has(slotKey(pastor.slug, day, time))
+        }))
       };
     })
   };
