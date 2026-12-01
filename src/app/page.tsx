@@ -10,6 +10,8 @@ import { LivePlayer, LiveStrip } from '@/components/LiveSection';
 import { getLiveStatus } from '@/lib/youtube-live';
 import FeaturedSermon from '@/components/FeaturedSermon';
 import { church, gospelNewsIssues } from '@/lib/content';
+import { confession, HOME_ARTICLE_NUMBERS } from '@/lib/confession';
+import { fr } from '@/lib/typo';
 import { prisma } from '@/lib/prisma';
 import { departmentSummary } from '@/lib/departments';
 import { formatEventWhen } from '@/lib/dates';
@@ -325,6 +327,44 @@ export default async function HomePage() {
             >
               Voir tous les départements
             </Link>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* Ce que nous croyons : extrait de la confession de foi (texte complet sur /eglise) */}
+      <section className="border-t border-gn-line bg-gn-cream-bg">
+        <div className="mx-auto grid max-w-6xl gap-8 px-5 py-11 sm:px-10 sm:py-14 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+          <Reveal>
+            <h2 className="mb-3 font-serif text-3xl font-semibold text-gn-ink">Ce que nous croyons</h2>
+            <p className="mb-6 max-w-measure text-sm leading-relaxed text-gn-ink/70">
+              {fr(`Notre foi repose sur la Bible, Parole inspirée et infaillible de Dieu. Voici quelques points de notre confession de foi, qui en compte ${confession.length}.`)}
+            </p>
+            <Link
+              href="/eglise#confession-de-foi"
+              className="inline-flex min-h-[44px] items-center rounded-full bg-gn-black px-6 text-sm font-semibold text-gn-cream transition-colors hover:bg-gn-ink"
+            >
+              Lire notre confession de foi
+            </Link>
+          </Reveal>
+          <Reveal delay={0.08}>
+            <p className="mb-4 font-serif text-xl italic text-gn-gold-line">Nous croyons…</p>
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {HOME_ARTICLE_NUMBERS.map((n) => {
+                const article = confession[n - 1];
+                if (!article) return null;
+                return (
+                  <li key={n} className="flex items-center gap-3 rounded-lg border border-gn-line bg-white px-4 py-3.5">
+                    <span
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gn-black font-serif text-sm font-semibold text-gn-gold"
+                      aria-hidden="true"
+                    >
+                      {n}
+                    </span>
+                    <span className="font-serif text-base font-semibold leading-snug text-gn-ink">{fr(article.title)}</span>
+                  </li>
+                );
+              })}
+            </ul>
           </Reveal>
         </div>
       </section>

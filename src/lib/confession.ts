@@ -99,3 +99,7 @@ export const confession: ConfessionArticle[] = [
     ]
   }
 ];
+
+// Points repris sur la page d'accueil (bloc « Ce que nous croyons », 01/12/2026) :
+// numéros des articles ci-dessus (1 = premier). Les titres sont repris tels quels.
+export const HOME_ARTICLE_NUMBERS = [1, 2, 4, 6, 8, 10];
