@@ -4,53 +4,12 @@ import Link from 'next/link';
 import PageHero from '@/components/PageHero';
 import Reveal from '@/components/Reveal';
 import { church } from '@/lib/content';
+import { confession } from '@/lib/confession';
 import { fr } from '@/lib/typo';
 
 export const metadata: Metadata = {
   title: 'À propos'
 };
-
-const values = [
-  {
-    title: 'La Parole',
-    description: 'La Bible comme fondement de notre foi et de notre enseignement.',
-    path: <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15.5H6.5A2.5 2.5 0 0 0 4 21z" />
-  },
-  {
-    title: 'La prière',
-    description: 'Un dialogue constant avec Dieu, individuel et communautaire.',
-    path: (
-      <>
-        <path d="M7 11V5a2 2 0 1 1 4 0v4" />
-        <path d="M11 9V4a2 2 0 1 1 4 0v5" />
-        <path d="M15 9.5V6a2 2 0 1 1 4 0v8a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L4.3 13a1.6 1.6 0 0 1 2.4-2.1L7 11.5" />
-      </>
-    )
-  },
-  {
-    title: 'La communauté',
-    description: 'Grandir ensemble, se soutenir et marcher côte à côte.',
-    path: (
-      <>
-        <circle cx="9" cy="8" r="3.2" />
-        <path d="M2.5 19c.6-3 3.2-5 6.5-5s5.9 2 6.5 5" />
-        <circle cx="17.5" cy="9" r="2.6" />
-        <path d="M15.8 14.2c2.6.4 4.6 2.1 5.1 4.4" />
-      </>
-    )
-  },
-  {
-    title: 'La mission',
-    description: "Porter l'Évangile ici et au-delà de nos frontières.",
-    path: (
-      <>
-        <circle cx="12" cy="12" r="9" />
-        <ellipse cx="12" cy="12" rx="4" ry="9" />
-        <line x1="3" y1="12" x2="21" y2="12" />
-      </>
-    )
-  }
-];
 
 // Cultes regroupés par jour, dans l'ordre de la semaine ; les plages « 8h30 – 9h30 »
 // s'écrivent « 8h30 à 9h30 » pour éviter tout tiret long à l'écran.
@@ -116,25 +75,53 @@ export default function EglisePage() {
         </Reveal>
       </section>
 
-      {/* Nos valeurs */}
-      <section className="border-y border-gn-line bg-gn-cream-bg">
+      {/* Notre confession de foi (texte de l'église, 01/12/2026 : remplace l'ancien bloc « Nos valeurs ») */}
+      <section id="confession-de-foi" className="scroll-mt-28 border-y border-gn-line bg-gn-cream-bg">
         <Reveal className="mx-auto max-w-6xl px-5 py-16 sm:px-10 sm:py-20">
-          <h2 className="mb-10 font-serif text-3xl font-semibold text-gn-ink">Nos valeurs</h2>
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            {values.map((value, index) => (
-              <Reveal key={value.title} delay={index * 0.06}>
-                <div className="flex flex-col gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gn-black">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--gn-gold)" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-                      {value.path}
-                    </svg>
-                  </div>
-                  <p className="font-serif text-base font-semibold text-gn-ink">{value.title}</p>
-                  <p className="text-sm leading-relaxed text-gn-ink/70">{value.description}</p>
+          <h2 className="font-serif text-3xl font-semibold text-gn-ink">Notre confession de foi</h2>
+          <p className="mt-3 mb-10 font-serif text-xl italic text-gn-gold-line">Nous croyons</p>
+          <ol className="space-y-5 lg:columns-2 lg:gap-5 lg:space-y-0">
+            {confession.map((article, index) => (
+              <li key={article.title} className="flex break-inside-avoid gap-4 rounded-lg border border-gn-line bg-white p-6 sm:gap-5 lg:mb-5">
+                <span
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gn-black font-serif text-base font-semibold text-gn-gold"
+                  aria-hidden="true"
+                >
+                  {index + 1}
+                </span>
+                <div className="min-w-0">
+                  <h3 className="font-serif text-lg font-semibold leading-snug text-gn-ink">{fr(article.title)}</h3>
+                  {article.list ? (
+                    <ul className="mt-3 space-y-1.5">
+                      {article.lines.map((line) => (
+                        <li key={line} className="flex gap-2.5 text-[15px] leading-relaxed text-gn-ink/80">
+                          <span className="mt-[0.6em] h-1.5 w-1.5 shrink-0 rounded-full bg-gn-gold" aria-hidden="true" />
+                          <span>{fr(line)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <div className="mt-3 space-y-2">
+                      {article.lines.map((line) => {
+                        const labelled = article.labelled ? line.match(/^([^:]+) : (.*)$/) : null;
+                        return (
+                          <p key={line} className="text-[15px] leading-relaxed text-gn-ink/80">
+                            {labelled ? (
+                              <>
+                                <strong className="font-semibold text-gn-ink">{labelled[1]}&nbsp;:</strong> {fr(labelled[2])}
+                              </>
+                            ) : (
+                              fr(line)
+                            )}
+                          </p>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
-              </Reveal>
+              </li>
             ))}
-          </div>
+          </ol>
         </Reveal>
       </section>
 
