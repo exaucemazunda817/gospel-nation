@@ -10,6 +10,7 @@ import IntroOverlay from '@/components/IntroOverlay';
 import { NavTracker } from '@/components/BackLink';
 import JsonLd from '@/components/JsonLd';
 import Metrics from '@/components/Metrics';
+import StaffReturnPill from '@/components/StaffReturnPill';
 import { brandColors } from '@/lib/brand';
 import { church } from '@/lib/content';
 import { isClerkConfigured } from '@/lib/clerk-configured';
@@ -112,6 +113,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         <main id="contenu" tabIndex={-1} className="flex-1">{children}</main>
         <Footer />
         <Metrics />
+        <StaffReturnPill />
       </body>
     </html>
   );

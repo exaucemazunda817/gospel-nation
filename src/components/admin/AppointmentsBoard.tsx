@@ -56,11 +56,19 @@ export default function AppointmentsBoard({
         ))}
       </ul>
 
-      <section>
+      <section id="a-venir" className="scroll-mt-28">
         <h2 className="mb-4 text-lg font-bold text-gn-cream">
-          À venir <span className="text-gn-cream/50">({upcoming.length})</span>
+          Rendez-vous à venir <span className="text-gn-cream/50">({upcoming.length})</span>
         </h2>
-        {upcoming.length === 0 && <p className="text-gn-cream/60">Aucun rendez-vous à venir.</p>}
+        {upcoming.length === 0 && (
+          <div className="rounded-2xl border border-dashed border-gn-cream/25 p-6 text-sm leading-relaxed text-gn-cream/70">
+            <p className="font-semibold text-gn-cream">Aucun rendez-vous à venir pour le moment.</p>
+            <p className="mt-1">
+              Dès qu&apos;une personne réserve un créneau sur le site, son rendez-vous apparaît ici, avec son
+              nom, son téléphone et son motif, et un e-mail est envoyé à la boîte des pasteurs.
+            </p>
+          </div>
+        )}
         <div className="space-y-8">
           {[...groups.entries()].map(([day, items]) => (
             <div key={day}>
@@ -77,8 +85,8 @@ export default function AppointmentsBoard({
         </div>
       </section>
 
-      <section>
-        <h2 className="mb-4 text-lg font-bold text-gn-cream">Historique</h2>
+      <section id="historique" className="scroll-mt-28">
+        <h2 className="mb-4 text-lg font-bold text-gn-cream">Historique (faits, annulés, passés)</h2>
         {past.length === 0 && <p className="text-gn-cream/60">Rien pour le moment.</p>}
         <div className="space-y-4">
           {past.map((a) => (

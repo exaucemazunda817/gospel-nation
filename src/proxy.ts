@@ -30,7 +30,7 @@ async function guardAdmin(request: NextRequest) {
   // Espace pasteurs (01/12/2026) : mot de passe des pasteurs, ou session admin.
   // Première barrière ; chaque page et route revérifie (isPastor / requirePastor).
   if (pathname.startsWith("/pasteurs") || pathname.startsWith("/api/pasteurs")) {
-    if (pathname === "/pasteurs/connexion" || pathname === "/api/pasteurs/login" || pathname === "/api/pasteurs/logout") {
+    if (pathname === "/pasteurs/connexion" || pathname === "/api/pasteurs/login" || pathname === "/api/pasteurs/logout" || pathname === "/api/pasteurs/session") {
       return NextResponse.next();
     }
     const allowed =
