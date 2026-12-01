@@ -122,6 +122,9 @@ export default function Footer() {
             {church.addressIsPlaceholder && <span className="ml-1 text-gn-gold/70">(à confirmer)</span>}
           </p>
           <p className="text-xs text-gn-cream/60">{church.city}</p>
+          <a href={`mailto:${church.email}`} className="inline-flex items-center py-0.5 text-xs text-gn-cream/80 hover:text-gn-gold">
+            {church.email}
+          </a>
           <Link href="/contact" className="inline-flex items-center py-0.5 text-xs text-gn-gold hover:text-gn-gold-light">
             Nous contacter
           </Link>

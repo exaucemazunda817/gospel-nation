@@ -25,6 +25,8 @@ export const church = {
   address:
     'Av. Pembe Didace, Ma Campagne, à 100 m de la place commerciale en montant l\'avenue Joli-Parc',
   city: 'Kinshasa, RDC',
+  // Adresse e-mail officielle de l'église (boîte LWS créée le 01/12/2026).
+  email: 'contact@eglisegospelnation.com',
   youtube: 'https://m.youtube.com/@gospel.nation',
   instagram: 'https://www.instagram.com/gospel.nation',
   // Adresse propre de la page (les liens de partage facebook.com/share/…

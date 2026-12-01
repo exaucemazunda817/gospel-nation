@@ -64,6 +64,7 @@ export default function JsonLd() {
         addressLocality: 'Kinshasa',
         addressCountry: 'CD'
       },
+      email: church.email,
       areaServed: { '@type': 'City', name: 'Kinshasa' },
       knowsLanguage: 'fr',
       openingHoursSpecification: openingHours(),

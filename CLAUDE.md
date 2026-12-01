@@ -335,3 +335,8 @@ Guide pour Mazunda : `docs/newsletter.md`.
 - **Base** : `prisma/sql/2026-12-01-rendez-vous-creneaux.sql` (ajouts seuls, **à exécuter sur Neon AVANT de fusionner**). Pas de `db push` : il ne connaît pas ce fichier mais le schéma Prisma est identique (vérifié par `migrate diff`).
 - **Testé** (branche Neon jetable + faux Resend, 78 vérifications) : créneaux, refus (mauvais jour, heure, passé, trop loin, sans e-mail…), double réservation simultanée (6 en même temps → 1 seule), un rendez-vous à venir, entretien unique, membre reconnu par e-mail et par téléphone, annulation (lien et pasteur), e-mails (contenu échappé, reply_to, pas de note privée), panne de Resend, accès pasteurs/admin séparés ; navigateur 1440 px et 375 px. **Jamais testé** : l'arrivée réelle des e-mails (Resend non configuré).
 - **Limite connue** : sans vérification de l'e-mail, quelqu'un de déterminé pourrait réserver beaucoup de créneaux avec de faux numéros (10/h par IP) ; les pasteurs peuvent annuler depuis leur espace.
+
+## Adresses e-mail de l'église (01/12/2026)
+- Boîtes LWS Standard (2 incluses, 2 utilisées) : `pasteurs@eglisegospelnation.com` (alertes de rendez-vous, `PASTORS_NOTIFY_EMAIL`) et `contact@eglisegospelnation.com` (adresse publique, `church.email` dans `content.ts` : page Contact, pied de page, `JsonLd.tsx`). Redirection existante `rendez-vous@` → Gmail de Mazunda. Mots de passe gardés par Mazunda.
+- Réglages de messagerie (vérifiés le 01/12/2026) : serveur `mail01.lwspanel.com` (le certificat est `*.lwspanel.com` : `mail.eglisegospelnation.com` provoque une alerte de certificat), IMAP 993, POP 995, SMTP 465 ou 587.
+

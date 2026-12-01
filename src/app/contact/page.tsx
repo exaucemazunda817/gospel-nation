@@ -22,7 +22,7 @@ export default function ContactPage() {
   const days = scheduleByDay();
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(church.address)}`;
 
-  const infoItems = [
+  const infoItems: { label: string; value: string; href?: string; path: React.ReactNode }[] = [
     {
       label: 'Adresse',
       value: church.address,
@@ -30,6 +30,17 @@ export default function ContactPage() {
         <>
           <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
           <circle cx="12" cy="10" r="3" />
+        </>
+      )
+    },
+    {
+      label: 'E-mail',
+      value: church.email,
+      href: `mailto:${church.email}`,
+      path: (
+        <>
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <polyline points="3 7 12 13 21 7" />
         </>
       )
     },
@@ -135,7 +146,15 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <p className="mb-1 text-xs font-semibold text-gn-muted">{item.label}</p>
-                  <p className="max-w-measure font-serif text-base font-semibold text-gn-cream [overflow-wrap:anywhere]">{item.value}</p>
+                  <p className="max-w-measure font-serif text-base font-semibold text-gn-cream [overflow-wrap:anywhere]">
+                    {item.href ? (
+                      <a href={item.href} className="underline-offset-4 hover:text-gn-gold hover:underline">
+                        {item.value}
+                      </a>
+                    ) : (
+                      item.value
+                    )}
+                  </p>
                 </div>
               </div>
             ))}
