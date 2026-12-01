@@ -37,3 +37,9 @@ export async function requirePastor(): Promise<NextResponse | null> {
   if (await isPastor()) return null;
   return NextResponse.json({ error: 'Non authentifié.' }, { status: 401 });
 }
+
+/** Connexion faite avec le mot de passe des pasteurs (un administrateur seul ne compte pas). */
+export async function hasPastorSession(): Promise<boolean> {
+  return verifyPastorSessionToken((await cookies()).get(PASTOR_SESSION_COOKIE_NAME)?.value);
+}
+

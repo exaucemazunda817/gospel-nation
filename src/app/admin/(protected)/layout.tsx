@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import AdminLogoutButton from "@/components/AdminLogoutButton";
-import StaffNav from "@/components/admin/StaffNav";
 import { isAdmin } from '@/lib/admin-auth';
 import { redirect } from 'next/navigation';
 import { todayInKinshasa } from '@/lib/visits';
@@ -25,7 +24,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-      <StaffNav current="admin" showAdminLink />
       <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
         <div>
           <p className="text-sm font-semibold uppercase tracking-wide text-gn-gold">

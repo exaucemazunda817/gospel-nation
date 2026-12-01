@@ -11,14 +11,14 @@ import { usePathname } from 'next/navigation';
 // se fait dans le navigateur, après l'affichage).
 export default function StaffReturnPill() {
   const pathname = usePathname();
-  const [who, setWho] = useState<{ pastor: boolean; admin: boolean } | null>(null);
+  const [isPastorSession, setIsPastorSession] = useState(false);
 
   useEffect(() => {
     let alive = true;
     fetch('/api/pasteurs/session', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (alive && data) setWho({ pastor: Boolean(data.pastor), admin: Boolean(data.admin) });
+        if (alive) setIsPastorSession(Boolean(data?.pastor));
       })
       .catch(() => {});
     return () => {
@@ -27,7 +27,7 @@ export default function StaffReturnPill() {
   }, [pathname]);
 
   const inStaffArea = pathname.startsWith('/pasteurs') || pathname.startsWith('/admin');
-  if (!who || inStaffArea || !(who.pastor || who.admin)) return null;
+  if (!isPastorSession || inStaffArea) return null;
 
   return (
     <Link
