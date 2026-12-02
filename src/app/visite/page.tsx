@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   description: `Vous venez pour la première fois à ${church.name} ? Annoncez votre venue : l'équipe d'accueil vous attendra.`
 };
 
-const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(church.address)}`;
+const mapsUrl = church.mapsUrl;
 
 // Cultes ouverts à tous (l'intercession du vendredi n'est pas proposée aux visiteurs).
 const VISITOR_LABELS = ['Culte du dimanche', 'Nation United, culte de la jeunesse', "Culte d'enseignement"];

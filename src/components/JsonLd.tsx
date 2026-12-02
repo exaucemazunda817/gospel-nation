@@ -64,6 +64,8 @@ export default function JsonLd() {
         addressLocality: 'Kinshasa',
         addressCountry: 'CD'
       },
+      geo: { '@type': 'GeoCoordinates', latitude: church.geo.lat, longitude: church.geo.lng },
+      hasMap: church.mapsUrl,
       email: church.email,
       areaServed: { '@type': 'City', name: 'Kinshasa' },
       knowsLanguage: 'fr',

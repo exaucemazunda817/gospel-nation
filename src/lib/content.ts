@@ -25,6 +25,11 @@ export const church = {
   address:
     'Av. Pembe Didace, Ma Campagne, à 100 m de la place commerciale en montant l\'avenue Joli-Parc',
   city: 'Kinshasa, RDC',
+  // Vraie localisation (02/12/2026) : fiche Google Maps « Église gospel nation »
+  // (code Plus J7R4+QF, fiche non revendiquée). Les liens « Itinéraire » ouvrent
+  // la fiche elle-même (cid) au lieu de chercher l'adresse en texte.
+  geo: { lat: -4.3580431, lng: 15.2561928 },
+  mapsUrl: 'https://www.google.com/maps?cid=16532314606711668074',
   // Adresse e-mail officielle de l'église (boîte LWS créée le 01/12/2026).
   email: 'contact@eglisegospelnation.com',
   youtube: 'https://m.youtube.com/@gospel.nation',

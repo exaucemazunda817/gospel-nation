@@ -21,7 +21,7 @@ const scheduleByDay = church.schedule.reduce<{ day: string; items: { label: stri
   return acc;
 }, []);
 const address = church.address.replace(' — ', ', ');
-const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(church.address)}`;
+const mapsUrl = church.mapsUrl;
 
 export default function EglisePage() {
   return (

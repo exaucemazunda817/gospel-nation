@@ -16,7 +16,7 @@ import {
   visitStartInstant
 } from '@/lib/visits';
 
-const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(church.address)}`;
+const mapsUrl = church.mapsUrl;
 
 type Done = { firstName: string; dateValue: string; children: number; hasEmail: boolean };
 

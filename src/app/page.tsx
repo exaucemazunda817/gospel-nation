@@ -101,7 +101,7 @@ export default async function HomePage() {
   const issues = [...gospelNewsIssues].sort((a, b) => b.volume - a.volume);
 
   const schedule = church.schedule[1];
-  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(church.address)}`;
+  const mapsUrl = church.mapsUrl;
 
   // Cartes réutilisées : en bande (téléphone) et en grille (ordinateur).
   const issueCard = (issue: (typeof issues)[number], index: number) => (

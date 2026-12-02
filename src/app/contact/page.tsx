@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 
 export default function ContactPage() {
   const days = scheduleByDay();
-  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(church.address)}`;
+  const mapsUrl = church.mapsUrl;
 
   const infoItems: { label: string; value: string; href?: string; path: React.ReactNode }[] = [
     {
