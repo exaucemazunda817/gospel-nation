@@ -14,7 +14,7 @@ export const OFFER_CATEGORIES = [
   'Autre'
 ] as const;
 
-export const OFFER_LIMITS = { name: 80, title: 100, description: 1000, url: 300 } as const;
+export const OFFER_LIMITS = { name: 80, title: 100, description: 1000, url: 300, price: 40 } as const;
 
 // Au-delà, l'admin n'a plus qu'à trancher les offres déjà déposées.
 export const MAX_PENDING_OFFERS_PER_ACCOUNT = 3;
@@ -27,6 +27,7 @@ export type OfferInput = {
   contactPhone: string | null;
   contactEmail: string | null;
   externalUrl: string | null;
+  price: string | null;
 };
 
 function str(value: unknown): string {
@@ -108,6 +109,18 @@ export function parseOfferInput(
     if (!externalUrl) return { ok: false, error: 'Le lien doit être une adresse web valide (https://…).' };
   }
 
+  // Prix libre : « 5 000 FC », « 10 $ », « Sur devis »… Affiché tel quel sur la
+  // page publique (échappé par React), donc on ne garde que du texte court.
+  const priceRaw = str(input.price).replace(/\s+/g, ' ');
+  let price: string | null = null;
+  if (priceRaw) {
+    if (priceRaw.length > OFFER_LIMITS.price) {
+      return { ok: false, error: `Le prix ne peut pas dépasser ${OFFER_LIMITS.price} caractères.` };
+    }
+    if (/[<>]/.test(priceRaw)) return { ok: false, error: 'Le prix contient des caractères non autorisés.' };
+    price = priceRaw;
+  }
+
   if (!contactPhone && !contactEmail && !externalUrl) {
     return {
       ok: false,
@@ -117,6 +130,6 @@ export function parseOfferInput(
 
   return {
     ok: true,
-    data: { authorName, title, description, category, contactPhone, contactEmail, externalUrl }
+    data: { authorName, title, description, category, contactPhone, contactEmail, externalUrl, price }
   };
 }

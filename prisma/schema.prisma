@@ -259,6 +259,10 @@ model MemberOffer {
   contactPhone  String?
   contactEmail  String?
   externalUrl   String?
+  // Prix libre (« 5 000 FC », « 10 $ », « Sur devis ») et jusqu'à 3 photos,
+  // stockées dans le Blob privé et relues par /services/image/[id]/[n].
+  price         String?
+  imageUrls     String[]          @default([])
   status        ModerationStatus  @default(PENDING)
   createdAt     DateTime          @default(now())
 

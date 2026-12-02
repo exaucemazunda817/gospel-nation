@@ -328,6 +328,58 @@ ${sections
   return sendEmail({ to: params.to, subject, text, html });
 }
 
+// Adresse qui reçoit l'alerte « nouvelle offre à valider » : OFFERS_NOTIFY_EMAIL,
+// à défaut WELCOME_NOTIFY_EMAIL (l'équipe de l'église). Facultative.
+export function offersAlertAddress(): string {
+  return (process.env.OFFERS_NOTIFY_EMAIL || process.env.WELCOME_NOTIFY_EMAIL || '').trim();
+}
+
+// Alerte à l'équipe quand quelqu'un dépose une offre sur « Offres et services »
+// (elle reste en attente tant qu'un administrateur ne l'a pas validée). On n'y
+// met ni téléphone ni e-mail : ils se lisent dans l'espace admin.
+export async function sendOfferTeamAlert(offer: {
+  title: string;
+  authorName: string;
+  category: string;
+  price: string | null;
+  imageCount: number;
+}): Promise<EmailResult> {
+  const to = offersAlertAddress();
+  if (!to) return { ok: false, reason: 'not-configured' };
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || '';
+  const sheet = siteUrl ? `${siteUrl}/admin/offres` : '';
+  const photos = offer.imageCount === 0 ? 'sans photo' : offer.imageCount === 1 ? '1 photo' : `${offer.imageCount} photos`;
+  const price = offer.price ? offer.price : 'non indiqué';
+
+  const text = [
+    'Bonjour,',
+    '',
+    `${offer.authorName} vient de proposer une offre, en attente de validation :`,
+    `- Titre : ${offer.title}`,
+    `- Catégorie : ${offer.category}`,
+    `- Prix : ${price}`,
+    `- ${photos}`,
+    sheet ? `\nVérifier et publier (espace admin) : ${sheet}` : '',
+    '',
+    church.name
+  ].join('\n');
+
+  const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f1a14">
+<p>Bonjour,</p>
+<p><strong>${escapeHtml(offer.authorName)}</strong> vient de proposer une offre, en attente de validation :</p>
+<ul>
+<li>Titre : <strong>${escapeHtml(offer.title)}</strong></li>
+<li>Catégorie : ${escapeHtml(offer.category)}</li>
+<li>Prix : ${escapeHtml(price)}</li>
+<li>${escapeHtml(photos)}</li>
+</ul>
+${sheet ? `<p><a href="${escapeHtml(sheet)}">Vérifier et publier (espace admin)</a></p>` : ''}
+<p>${escapeHtml(church.name)}</p>
+</div>`;
+
+  return sendEmail({ to, subject: `Nouvelle offre à valider : ${offer.title}`.slice(0, 150), text, html });
+}
+
 // Alerte à l'équipe d'accueil quand quelqu'un annonce sa venue. Adresse de
 // l'équipe : WELCOME_NOTIFY_EMAIL (facultative). Seuls le nom, le jour et le
 // nombre de personnes y figurent : jamais téléphone, e-mail ni demande de prière.

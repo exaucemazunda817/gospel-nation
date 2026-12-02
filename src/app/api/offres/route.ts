@@ -4,6 +4,8 @@ import { prisma } from '@/lib/prisma';
 import { isClerkConfigured } from '@/lib/clerk-configured';
 import { MAX_PENDING_OFFERS_PER_ACCOUNT, parseOfferInput } from '@/lib/offers';
 import { allowRequest, TOO_MANY_REQUESTS_MESSAGE } from '@/lib/rate-limit';
+import { MAX_OFFER_IMAGES, MAX_OFFER_IMAGE_BYTES, detectImageKind, saveOfferImage } from '@/lib/offer-images';
+import { sendOfferTeamAlert } from '@/lib/email';
 
 export async function POST(request: NextRequest) {
   // Sans Clerk, auth() lèverait une erreur : on répond proprement.
@@ -22,9 +24,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Connectez-vous pour proposer une offre.' }, { status: 401 });
   }
 
-  let body: unknown;
+  // Le formulaire envoie du multipart (champs + photos réduites par le navigateur).
+  const body: Record<string, unknown> = {};
+  let files: File[] = [];
   try {
-    body = await request.json();
+    const form = await request.formData();
+    for (const [key, value] of form.entries()) {
+      if (typeof value === 'string') body[key] = value;
+    }
+    files = form.getAll('images').filter((v): v is File => typeof v !== 'string' && v.size > 0);
   } catch {
     return NextResponse.json({ error: 'Requête invalide.' }, { status: 400 });
   }
@@ -46,6 +54,31 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  if (files.length > MAX_OFFER_IMAGES) {
+    return NextResponse.json({ error: `${MAX_OFFER_IMAGES} photos au maximum.` }, { status: 400 });
+  }
+  const images: { data: Buffer; kind: NonNullable<ReturnType<typeof detectImageKind>> }[] = [];
+  for (const file of files) {
+    if (file.size > MAX_OFFER_IMAGE_BYTES) {
+      return NextResponse.json({ error: 'Une photo est trop lourde. Choisissez-en une plus légère.' }, { status: 400 });
+    }
+    const data = Buffer.from(await file.arrayBuffer());
+    const kind = detectImageKind(data);
+    if (!kind) {
+      return NextResponse.json({ error: 'Les photos doivent être au format JPEG, PNG ou WebP.' }, { status: 400 });
+    }
+    images.push({ data, kind });
+  }
+
+  let imageUrls: string[] = [];
+  try {
+    const token = crypto.randomUUID();
+    imageUrls = await Promise.all(images.map((img, i) => saveOfferImage(token, i, img.data, img.kind)));
+  } catch (error) {
+    console.error("Enregistrement des photos d'offre impossible", error instanceof Error ? error.name : error);
+    return NextResponse.json({ error: "Impossible d'enregistrer les photos. Réessayez, ou envoyez l'offre sans photo." }, { status: 500 });
+  }
+
   const offer = await prisma.memberOffer.create({
     data: {
       clerkUserId: userId,
@@ -55,10 +88,22 @@ export async function POST(request: NextRequest) {
       category: parsed.data.category,
       contactPhone: parsed.data.contactPhone,
       contactEmail: parsed.data.contactEmail,
-      externalUrl: parsed.data.externalUrl
+      externalUrl: parsed.data.externalUrl,
+      price: parsed.data.price,
+      imageUrls
       // status : PENDING par défaut, rien n'est publié avant validation admin.
     }
   });
+
+  // Alerte à l'équipe : inactive tant que Resend n'est pas configuré, et un
+  // échec d'envoi ne doit jamais empêcher l'enregistrement de l'offre.
+  await sendOfferTeamAlert({
+    title: offer.title,
+    authorName: parsed.data.authorName,
+    category: parsed.data.category,
+    price: parsed.data.price,
+    imageCount: imageUrls.length
+  }).catch(() => undefined);
 
   return NextResponse.json({ id: offer.id });
 }

@@ -30,6 +30,26 @@ export default async function AdminOffersPage() {
               {o.clerkUserId ? " · compte en ligne" : " · saisie par l'admin"}
             </p>
             <p className="mt-2 whitespace-pre-wrap text-sm text-gn-cream/80">{o.description}</p>
+            <p className="mt-2 text-sm text-gn-cream/80">
+              Prix : <span className="font-semibold text-gn-gold">{o.price ?? "non indiqué"}</span>
+            </p>
+            {o.imageUrls.length > 0 && (
+              <ul className="mt-3 flex flex-wrap gap-3">
+                {o.imageUrls.map((_, i) => (
+                  <li key={i}>
+                    <a href={`/services/image/${o.id}/${i}`} target="_blank" rel="noopener noreferrer">
+                      {/* Route protégée (lecture admin) : l'optimiseur de Next ne peut pas la lire. */}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={`/services/image/${o.id}/${i}`}
+                        alt={`Photo ${i + 1} de l'offre « ${o.title} »`}
+                        className="h-24 w-24 rounded-lg border border-gn-cream/15 object-cover"
+                      />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
             <p className="mt-2 text-xs text-gn-cream/60">
               {[o.contactPhone, o.contactEmail, o.externalUrl].filter(Boolean).join(" · ") || "Aucun contact indiqué"}
             </p>

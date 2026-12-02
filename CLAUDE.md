@@ -342,3 +342,10 @@ Guide pour Mazunda : `docs/newsletter.md`.
 
 ## Retour à l'espace pasteurs (02/12/2026, retour de Mazunda)
 Un pasteur qui quitte son espace sans se déconnecter doit pouvoir y revenir. Fait **et seulement cela** : bouton flottant « Retour à l'espace pasteurs » sur les pages publiques (`StaffReturnPill.tsx` dans `layout.tsx`), visible uniquement avec la session pasteur (pas pour l'admin seul) ; il interroge `GET /api/pasteurs/session` dans le navigateur (un seul booléen ; le site public reste statique, ne jamais lire les cookies dans le layout) ; route autorisée sans connexion dans `proxy.ts`. **Mazunda a refusé** une barre de liens (rendez-vous / espace admin), un résumé et des filtres dans l'espace pasteurs : « trop d'information », l'écran `/pasteurs` reste simple (titre, horaires, à venir, historique, Déconnexion). Le bouton Déconnexion de l'admin a un contraste lisible.
+
+## Offres et services : prix, photos et alerte e-mail (02/12/2026)
+- **Prix** libre (`MemberOffer.price`, 40 caractères, ni `<` ni `>`) : « 5 000 FC », « 10 $ », « sur devis ». Facultatif, affiché en pastille sur la carte.
+- **Photos** : jusqu'à 3 par offre (`MemberOffer.imageUrls`, tableau). Le navigateur les réduit avant l'envoi (1600 px, JPEG, ≤ 1,2 Mo : Vercel refuse plus de 4,5 Mo par requête), le serveur revérifie la taille et le **type réel par les premiers octets** (JPEG/PNG/WebP, pas le type annoncé). Stockage Blob privé (`src/lib/offer-images.ts`, dossier local `storage/offres` sans Blob), relues par `/services/image/[id]/[n]` : publiques seulement si l'offre est validée, l'admin les voit dès le dépôt. Le formulaire envoie du multipart (plus du JSON).
+- **Alerte e-mail** à chaque dépôt (`sendOfferTeamAlert`) : titre, auteur, catégorie, prix, nombre de photos, lien vers `/admin/offres` ; jamais téléphone ni e-mail du déposant. Adresse : `OFFERS_NOTIFY_EMAIL`, à défaut `WELCOME_NOTIFY_EMAIL`. Un échec d'envoi n'empêche pas l'enregistrement.
+- SQL à exécuter AVANT de fusionner : `prisma/sql/2026-12-02-offres-prix-images.sql` (ajout seul).
+

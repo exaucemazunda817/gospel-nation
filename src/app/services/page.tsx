@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import EmptyState from '@/components/EmptyState';
 import PageHero from '@/components/PageHero';
@@ -31,10 +32,44 @@ function OfferCard({ offer }: { offer: Offer }) {
   const author = offer.user ? `${offer.user.firstName} ${offer.user.lastName}` : offer.authorName;
   const hasContact = Boolean(offer.contactPhone || offer.contactEmail || offer.externalUrl);
   return (
-    <article className="gn-card-lift gn-spot flex h-full flex-col rounded-lg border border-gn-line bg-white p-6">
+    <article className="gn-card-lift gn-spot flex h-full flex-col overflow-hidden rounded-lg border border-gn-line bg-white">
+      {offer.imageUrls.length > 0 && (
+        <div>
+          <div className="relative aspect-[4/3] w-full bg-gn-cream-bg">
+            <Image
+              src={`/services/image/${offer.id}/0`}
+              alt={`Photo : ${offer.title}`}
+              fill
+              sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+              className="object-cover"
+            />
+          </div>
+          {offer.imageUrls.length > 1 && (
+            <div className="grid grid-cols-2 gap-px bg-gn-line">
+              {offer.imageUrls.slice(1).map((_, i) => (
+                <div key={i} className="relative aspect-[4/3] bg-gn-cream-bg">
+                  <Image
+                    src={`/services/image/${offer.id}/${i + 1}`}
+                    alt={`Photo ${i + 2} : ${offer.title}`}
+                    fill
+                    sizes="(min-width: 1024px) 17vw, (min-width: 640px) 25vw, 50vw"
+                    className="object-cover"
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      <div className="flex flex-1 flex-col p-6">
       {offer.category && <p className="text-xs font-bold uppercase tracking-wide text-gn-gold-line">{offer.category}</p>}
       <h2 className="mt-2 font-serif text-xl font-semibold leading-snug text-gn-ink">{fr(offer.title)}</h2>
       {author && <p className="mt-1 text-sm text-gn-muted-strong">Proposé par {author}</p>}
+      {offer.price && (
+        <p className="mt-3">
+          <span className="inline-block rounded-full bg-gn-gold/15 px-3 py-1 text-sm font-bold text-gn-gold-dark">{offer.price}</span>
+        </p>
+      )}
       <p className="mt-4 text-sm leading-relaxed text-gn-ink/75">{offer.description}</p>
       <div className="mt-auto flex flex-wrap gap-2 pt-5">
         {offer.contactPhone && (
@@ -60,6 +95,7 @@ function OfferCard({ offer }: { offer: Offer }) {
             Contacter via l&apos;église
           </Link>
         )}
+      </div>
       </div>
     </article>
   );
