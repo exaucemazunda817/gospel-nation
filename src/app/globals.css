@@ -826,7 +826,7 @@ li {
 }
 
 /* Bulle de détail des points de la confession de foi (accueil) : apparition
-   douce, fond qui s'assombrit. Sans animation si « réduire les animations ». */
+   douce. Sans animation si « réduire les animations ». */
 @keyframes gn-bubble-in {
   from {
     opacity: 0;
@@ -838,26 +838,12 @@ li {
   }
 }
 
-@keyframes gn-bubble-backdrop {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
 .gn-bubble {
   animation: gn-bubble-in 0.22s ease-out both;
 }
 
-.gn-bubble-backdrop {
-  animation: gn-bubble-backdrop 0.2s ease-out both;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .gn-bubble,
-  .gn-bubble-backdrop {
+  .gn-bubble {
     animation: none;
   }
 }

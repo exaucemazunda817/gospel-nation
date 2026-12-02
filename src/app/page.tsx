@@ -333,7 +333,7 @@ export default async function HomePage() {
       </section>
 
       {/* Ce que nous croyons : extrait de la confession de foi (texte complet sur /eglise) */}
-      <section className="border-t border-gn-line bg-gn-cream-bg">
+      <section className="relative z-10 border-t border-gn-line bg-gn-cream-bg">
         <div className="mx-auto grid max-w-6xl gap-8 px-5 py-11 sm:px-10 sm:py-14 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
           <Reveal>
             <h2 className="mb-3 font-serif text-3xl font-semibold text-gn-ink">Ce que nous croyons</h2>
