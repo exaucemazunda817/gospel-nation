@@ -10,6 +10,7 @@ import { LivePlayer, LiveStrip } from '@/components/LiveSection';
 import { getLiveStatus } from '@/lib/youtube-live';
 import FeaturedSermon from '@/components/FeaturedSermon';
 import { church, gospelNewsIssues } from '@/lib/content';
+import ConfessionBubbles from '@/components/ConfessionBubbles';
 import { confession, HOME_ARTICLE_NUMBERS } from '@/lib/confession';
 import { fr } from '@/lib/typo';
 import { prisma } from '@/lib/prisma';
@@ -348,23 +349,9 @@ export default async function HomePage() {
           </Reveal>
           <Reveal delay={0.08}>
             <p className="mb-4 font-serif text-xl italic text-gn-gold-line">Nous croyons…</p>
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {HOME_ARTICLE_NUMBERS.map((n) => {
-                const article = confession[n - 1];
-                if (!article) return null;
-                return (
-                  <li key={n} className="flex items-center gap-3 rounded-lg border border-gn-line bg-white px-4 py-3.5">
-                    <span
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gn-black font-serif text-sm font-semibold text-gn-gold"
-                      aria-hidden="true"
-                    >
-                      {n}
-                    </span>
-                    <span className="font-serif text-base font-semibold leading-snug text-gn-ink">{fr(article.title)}</span>
-                  </li>
-                );
-              })}
-            </ul>
+            <ConfessionBubbles
+              items={HOME_ARTICLE_NUMBERS.flatMap((n) => (confession[n - 1] ? [{ n, article: confession[n - 1] }] : []))}
+            />
           </Reveal>
         </div>
       </section>

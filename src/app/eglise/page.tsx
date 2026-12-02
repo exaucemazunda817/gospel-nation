@@ -4,6 +4,7 @@ import Link from 'next/link';
 import PageHero from '@/components/PageHero';
 import Reveal from '@/components/Reveal';
 import { church } from '@/lib/content';
+import ConfessionBody from '@/components/ConfessionBody';
 import { confession } from '@/lib/confession';
 import { fr } from '@/lib/typo';
 
@@ -91,33 +92,7 @@ export default function EglisePage() {
                 </span>
                 <div className="min-w-0">
                   <h3 className="font-serif text-lg font-semibold leading-snug text-gn-ink">{fr(article.title)}</h3>
-                  {article.list ? (
-                    <ul className="mt-3 space-y-1.5">
-                      {article.lines.map((line) => (
-                        <li key={line} className="flex gap-2.5 text-[15px] leading-relaxed text-gn-ink/80">
-                          <span className="mt-[0.6em] h-1.5 w-1.5 shrink-0 rounded-full bg-gn-gold" aria-hidden="true" />
-                          <span>{fr(line)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <div className="mt-3 space-y-2">
-                      {article.lines.map((line) => {
-                        const labelled = article.labelled ? line.match(/^([^:]+) : (.*)$/) : null;
-                        return (
-                          <p key={line} className="text-[15px] leading-relaxed text-gn-ink/80">
-                            {labelled ? (
-                              <>
-                                <strong className="font-semibold text-gn-ink">{labelled[1]}&nbsp;:</strong> {fr(labelled[2])}
-                              </>
-                            ) : (
-                              fr(line)
-                            )}
-                          </p>
-                        );
-                      })}
-                    </div>
-                  )}
+                  <ConfessionBody article={article} />
                 </div>
               </li>
             ))}

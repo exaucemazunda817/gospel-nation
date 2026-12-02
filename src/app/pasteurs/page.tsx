@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import AdminLogoutButton from '@/components/AdminLogoutButton';
 import AppointmentsBoard from '@/components/admin/AppointmentsBoard';
@@ -16,6 +17,15 @@ export default async function PastorsPage() {
   const { upcoming, past } = await listAppointments();
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+      <Link
+        href="/"
+        className="mb-6 inline-flex min-h-[44px] w-fit items-center gap-2 rounded-full border border-gn-cream/30 px-4 text-sm font-semibold text-gn-cream transition-colors hover:border-gn-gold hover:text-gn-gold"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M19 12H5M11 6l-6 6 6 6" />
+        </svg>
+        Retour à l&apos;accueil
+      </Link>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-sm font-semibold uppercase tracking-wide text-gn-gold">Gospel Nation</p>

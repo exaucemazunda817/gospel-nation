@@ -351,3 +351,7 @@ Un pasteur qui quitte son espace sans se déconnecter doit pouvoir y revenir. Fa
 - **Alerte e-mail** à chaque dépôt (`sendOfferTeamAlert`) : titre, auteur, catégorie, prix, nombre de photos, lien vers `/admin/offres` ; jamais téléphone ni e-mail du déposant. Adresse : `OFFERS_NOTIFY_EMAIL`, à défaut `WELCOME_NOTIFY_EMAIL`. Un échec d'envoi n'empêche pas l'enregistrement.
 - SQL à exécuter AVANT de fusionner : `prisma/sql/2026-12-02-offres-prix-images.sql` (ajout seul).
 
+
+## Accueil : bulles de la confession de foi, retour dans l'espace pasteurs (02/12/2026)
+- Bloc « Ce que nous croyons » de l'accueil : chaque point est un bouton (`ConfessionBubbles`) qui ouvre une **bulle** avec le texte de l'article (même rendu que `/eglise` grâce à `ConfessionBody`). Fermeture : croix, clic à côté, Échap ; le focus revient au point cliqué. La bulle est rendue dans `<body>` (portail) : un parent animé (`Reveal`) fausserait sa position « fixed ». Animation CSS `.gn-bubble` coupée en « réduire les animations ».
+- « Retour à l'accueil » ajouté en haut de `/pasteurs` et sous le formulaire de `/pasteurs/connexion`.
