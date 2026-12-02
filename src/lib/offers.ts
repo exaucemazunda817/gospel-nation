@@ -18,6 +18,8 @@ export const OFFER_CATEGORIES = [
 export const DELIVERY_OPTIONS = ['Livraison possible', 'Retrait sur place uniquement', 'Sans objet'] as const;
 export const DELIVERY_HIDDEN = 'Sans objet';
 
+export const MAX_SOCIAL_LINKS = 3;
+
 export const OFFER_LIMITS = { name: 80, title: 100, description: 1000, url: 300, price: 40, orderInfo: 400 } as const;
 
 // Au-delà, l'admin n'a plus qu'à trancher les offres déjà déposées.
@@ -32,6 +34,7 @@ export type OfferInput = {
   contactEmail: string | null;
   externalUrl: string | null;
   price: string | null;
+  socialLinks: string[];
   delivery: string | null;
   orderInfo: string | null;
 };
@@ -63,6 +66,31 @@ function normalizeUrl(raw: string): string | null {
   } catch {
     return null;
   }
+}
+
+// Libellé du bouton d'après l'adresse (réseau social, catalogue WhatsApp…).
+export function linkLabel(url: string): string {
+  let host = '';
+  let path = '';
+  try {
+    const u = new URL(url);
+    host = u.hostname.replace(/^(www|m|web)\./, '').toLowerCase();
+    path = u.pathname.toLowerCase();
+  } catch {
+    return 'Lien';
+  }
+  const is = (...domains: string[]) => domains.some((d) => host === d || host.endsWith(`.${d}`));
+  if (is('wa.me', 'whatsapp.com')) return path.startsWith('/c/') || path.includes('catalog') ? 'Catalogue WhatsApp' : 'WhatsApp';
+  if (is('facebook.com', 'fb.com', 'fb.me')) return 'Facebook';
+  if (is('instagram.com')) return 'Instagram';
+  if (is('tiktok.com')) return 'TikTok';
+  if (is('youtube.com', 'youtu.be')) return 'YouTube';
+  if (is('x.com', 'twitter.com')) return 'X (Twitter)';
+  if (is('linkedin.com')) return 'LinkedIn';
+  if (is('t.me', 'telegram.me')) return 'Telegram';
+  if (is('snapchat.com')) return 'Snapchat';
+  if (is('pinterest.com')) return 'Pinterest';
+  return host || 'Lien';
 }
 
 export function parseOfferInput(
@@ -127,6 +155,20 @@ export function parseOfferInput(
     price = priceRaw;
   }
 
+  const rawLinks = Array.isArray(input.socialLinks) ? input.socialLinks : [];
+  const socialLinks: string[] = [];
+  for (const raw of rawLinks) {
+    const value = str(raw);
+    if (!value) continue;
+    if (value.length > OFFER_LIMITS.url) return { ok: false, error: 'Un des liens est trop long.' };
+    const url = normalizeUrl(value);
+    if (!url) return { ok: false, error: 'Chaque lien doit être une adresse web valide (https://…).' };
+    if (!socialLinks.includes(url)) socialLinks.push(url);
+  }
+  if (socialLinks.length > MAX_SOCIAL_LINKS) {
+    return { ok: false, error: `${MAX_SOCIAL_LINKS} liens au maximum (réseaux sociaux, catalogue…).` };
+  }
+
   const deliveryRaw = str(input.delivery);
   let delivery: string | null = null;
   if (deliveryRaw) {
@@ -141,7 +183,7 @@ export function parseOfferInput(
     return { ok: false, error: `Les précisions ne peuvent pas dépasser ${OFFER_LIMITS.orderInfo} caractères.` };
   }
 
-  if (!contactPhone && !contactEmail && !externalUrl) {
+  if (!contactPhone && !contactEmail && !externalUrl && socialLinks.length === 0) {
     return {
       ok: false,
       error: 'Indiquez au moins un moyen de vous contacter : téléphone, e-mail ou lien.'
@@ -150,6 +192,6 @@ export function parseOfferInput(
 
   return {
     ok: true,
-    data: { authorName, title, description, category, contactPhone, contactEmail, externalUrl, price, delivery, orderInfo: orderInfo || null }
+    data: { authorName, title, description, category, contactPhone, contactEmail, externalUrl, price, socialLinks, delivery, orderInfo: orderInfo || null }
   };
 }

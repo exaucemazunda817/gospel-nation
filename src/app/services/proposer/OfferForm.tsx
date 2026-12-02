@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import AnimatedCheckmark from '@/components/AnimatedCheckmark';
 import { Field, SelectField, TextAreaField, FormError } from '@/components/form/Field';
-import { DELIVERY_OPTIONS, OFFER_CATEGORIES, OFFER_LIMITS } from '@/lib/offers';
+import { DELIVERY_OPTIONS, MAX_SOCIAL_LINKS, OFFER_CATEGORIES, OFFER_LIMITS } from '@/lib/offers';
 import { MAX_OFFER_IMAGES, MAX_OFFER_IMAGE_BYTES } from '@/lib/offer-images-shared';
 
 type Picked = { id: string; file: File; preview: string };
@@ -195,6 +195,17 @@ export default function OfferForm({ defaultName }: { defaultName: string }) {
         <Field label="Téléphone (WhatsApp)" name="contactPhone" type="tel" placeholder="0812345678" autoComplete="tel" />
         <Field label="E-mail" name="contactEmail" type="email" autoComplete="email" />
         <Field label="Site ou page en ligne" name="externalUrl" placeholder="https://…" autoComplete="url" />
+      </fieldset>
+
+      <fieldset className="space-y-5 rounded-2xl border border-gn-line p-5">
+        <legend className="px-2 text-sm font-semibold text-gn-ink">Réseaux sociaux et catalogue (facultatif)</legend>
+        <p className="text-xs text-gn-ink/70">
+          Jusqu’à {MAX_SOCIAL_LINKS} liens : page Facebook ou Instagram, TikTok, YouTube, catalogue WhatsApp
+          Business… Le bouton affichera le nom du réseau.
+        </p>
+        <Field label="Lien 1" name="socialLinks" placeholder="https://instagram.com/votre-page" />
+        <Field label="Lien 2" name="socialLinks" placeholder="https://facebook.com/votre-page" />
+        <Field label="Lien 3" name="socialLinks" placeholder="https://wa.me/c/243…" />
       </fieldset>
 
       <fieldset className="space-y-5 rounded-2xl border border-gn-line p-5">

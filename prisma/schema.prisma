@@ -264,6 +264,8 @@ model MemberOffer {
   price         String?
   // Livraison (liste fermée de offers.ts) et précisions libres : comment commander,
   // zone et frais de livraison, horaires, adresse de retrait, contact préféré.
+  // Réseaux sociaux, catalogue WhatsApp…: jusqu'à 3 liens http(s) en plus du site.
+  socialLinks   String[]          @default([])
   delivery      String?
   orderInfo     String?
   imageUrls     String[]          @default([])

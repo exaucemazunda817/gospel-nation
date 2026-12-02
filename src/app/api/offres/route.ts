@@ -32,6 +32,7 @@ export async function POST(request: NextRequest) {
     for (const [key, value] of form.entries()) {
       if (typeof value === 'string') body[key] = value;
     }
+    body.socialLinks = form.getAll('socialLinks').filter((v): v is string => typeof v === 'string');
     files = form.getAll('images').filter((v): v is File => typeof v !== 'string' && v.size > 0);
   } catch {
     return NextResponse.json({ error: 'Requête invalide.' }, { status: 400 });
@@ -90,6 +91,7 @@ export async function POST(request: NextRequest) {
       contactEmail: parsed.data.contactEmail,
       externalUrl: parsed.data.externalUrl,
       price: parsed.data.price,
+      socialLinks: parsed.data.socialLinks,
       delivery: parsed.data.delivery,
       orderInfo: parsed.data.orderInfo,
       imageUrls

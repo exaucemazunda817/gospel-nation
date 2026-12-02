@@ -6,7 +6,7 @@ import PageHero from '@/components/PageHero';
 import Reveal from '@/components/Reveal';
 import { fr } from '@/lib/typo';
 import { prisma } from '@/lib/prisma';
-import { DELIVERY_HIDDEN } from '@/lib/offers';
+import { DELIVERY_HIDDEN, linkLabel } from '@/lib/offers';
 
 // Régénérée au plus toutes les 60 s : sinon figée au build ; ménage aussi la base Neon.
 export const revalidate = 60;
@@ -32,7 +32,7 @@ function loadOffers() {
 function OfferCard({ offer }: { offer: Offer }) {
   const author = offer.user ? `${offer.user.firstName} ${offer.user.lastName}` : offer.authorName;
   const showDelivery = Boolean(offer.delivery && offer.delivery !== DELIVERY_HIDDEN);
-  const hasContact = Boolean(offer.contactPhone || offer.contactEmail || offer.externalUrl);
+  const hasContact = Boolean(offer.contactPhone || offer.contactEmail || offer.externalUrl || offer.socialLinks.length > 0);
   return (
     <article className="gn-card-lift gn-spot flex h-full flex-col overflow-hidden rounded-lg border border-gn-line bg-white">
       {offer.imageUrls.length > 0 && (
@@ -98,6 +98,11 @@ function OfferCard({ offer }: { offer: Offer }) {
             Site web
           </a>
         )}
+        {offer.socialLinks.map((link) => (
+          <a key={link} href={link} target="_blank" rel="noopener noreferrer" className={LINK}>
+            {linkLabel(link)}
+          </a>
+        ))}
         {!hasContact && (
           <Link href={`/contact?sujet=${encodeURIComponent(`Offre : ${offer.title}`)}`} className={LINK}>
             Contacter via l&apos;église

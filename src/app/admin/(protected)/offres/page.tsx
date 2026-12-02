@@ -57,7 +57,7 @@ export default async function AdminOffersPage() {
               </ul>
             )}
             <p className="mt-2 text-xs text-gn-cream/60">
-              {[o.contactPhone, o.contactEmail, o.externalUrl].filter(Boolean).join(" · ") || "Aucun contact indiqué"}
+              {[o.contactPhone, o.contactEmail, o.externalUrl, ...o.socialLinks].filter(Boolean).join(" · ") || "Aucun contact indiqué"}
             </p>
             <div className="mt-4">
               <ModerateOfferActions id={o.id} status={o.status} />
