@@ -10,8 +10,11 @@ import { Show, UserButton } from '@clerk/nextjs';
 import { church } from '@/lib/content';
 import { isClerkConfigured } from '@/lib/clerk-configured';
 
+// « À propos » juste après « Accueil » : c'est la page qui présente l'église à
+// quelqu'un qui découvre le site (demande de Mazunda, 02/12/2026).
 const primaryLinks = [
   { href: '/', label: 'Accueil' },
+  { href: '/eglise', label: 'À propos' },
   { href: '/predications', label: 'Prédications' },
   { href: '/departements', label: 'Départements' }
 ];
@@ -30,10 +33,10 @@ const resourceLinks = [
 ];
 
 // Placés après « Ressources », dans cet ordre (demande de Mazunda, 20/09/2026).
-// « Première visite » est juste avant « Contact » (demande de Mazunda, 28/11/2026) ;
-// « Gospel News », une revue, est passé dans « Ressources » pour lui laisser la place.
+// « Première visite » est juste avant « Contact », qui reste en dernier (demande
+// de Mazunda, 28/11/2026) ; « Gospel News », une revue, est passé dans
+// « Ressources » pour lui laisser la place.
 const trailingLinks = [
-  { href: '/eglise', label: 'À propos' },
   { href: '/visite', label: 'Première visite' },
   { href: '/contact', label: 'Contact' }
 ];

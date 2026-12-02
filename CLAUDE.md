@@ -355,3 +355,4 @@ Un pasteur qui quitte son espace sans se déconnecter doit pouvoir y revenir. Fa
 ## Accueil : bulles de la confession de foi, retour dans l'espace pasteurs (02/12/2026)
 - Bloc « Ce que nous croyons » de l'accueil : chaque point est un bouton (`ConfessionBubbles`) qui ouvre une **bulle** avec le texte de l'article (même rendu que `/eglise` grâce à `ConfessionBody`). Fermeture : croix, clic à côté, Échap ; le focus revient au point cliqué. La bulle est rendue dans `<body>` (portail) : un parent animé (`Reveal`) fausserait sa position « fixed ». Animation CSS `.gn-bubble` coupée en « réduire les animations ».
 - « Retour à l'accueil » ajouté en haut de `/pasteurs` et sous le formulaire de `/pasteurs/connexion`.
+- **Menu** : « À propos » est juste après « Accueil » ; l'ordre est Accueil, À propos, Prédications, Départements, Ressources, Première visite, Contact (Contact reste en dernier). Le menu du téléphone suit le même ordre. Le pied de page garde le sien.
