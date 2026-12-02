@@ -176,8 +176,11 @@ export function isPastorsAlertConfigured(): boolean {
 
 // Alerte à la boîte commune des pasteurs : un rendez-vous vient d'être fixé ou
 // annulé. Elle contient les informations utiles à l'entretien (coordonnées et
-// motif) : la boîte est privée, réservée aux pasteurs. « Répondre » écrit
-// directement à la personne si elle a donné son adresse.
+// motif) : la boîte est privée, réservée aux pasteurs.
+// PAS d'en-tête Reply-To vers l'adresse de la personne (02/12/2026) : le filtre
+// anti-spam de LWS le comptait comme usurpation (SPOOF_REPLYTO +6,
+// FREEMAIL_REPLYTO_NEQ_FROM +2, score 12 → dossier Pourriels). Un lien
+// « Écrire à la personne » dans le message le remplace.
 export async function sendPastorsAppointmentAlert(a: {
   event: 'booked' | 'cancelled';
   cancelledBy?: string;
@@ -235,7 +238,7 @@ export async function sendPastorsAppointmentAlert(a: {
 <p>${escapeHtml(headline)}</p>
 <p><strong>${escapeHtml(what)}</strong> · <strong>${escapeHtml(when)}</strong><br>
 Personne : ${escapeHtml(a.requesterName)}<br>
-Téléphone : ${escapeHtml(a.requesterPhone)}${a.requesterEmail ? `<br>E-mail : ${escapeHtml(a.requesterEmail)}` : ''}</p>
+Téléphone : ${escapeHtml(a.requesterPhone)}${a.requesterEmail ? `<br>E-mail : ${escapeHtml(a.requesterEmail)} (<a href="mailto:${escapeHtml(a.requesterEmail)}">écrire à la personne</a>)` : ''}</p>
 ${memberLine ? `<p>${escapeHtml(memberLine)}</p>` : ''}
 ${a.event === 'booked' ? `<p><strong>Motif :</strong><br>${escapeHtml(a.reason).replace(/\n/g, '<br>')}</p>` : ''}
 ${space ? `<p><a href="${escapeHtml(space)}">Tous les rendez-vous (espace pasteurs)</a></p>` : ''}
@@ -251,8 +254,7 @@ ${space ? `<p><a href="${escapeHtml(space)}">Tous les rendez-vous (espace pasteu
     to,
     subject: subject.slice(0, 180),
     text,
-    html,
-    replyTo: a.requesterEmail ?? undefined
+    html
   });
 }
 
