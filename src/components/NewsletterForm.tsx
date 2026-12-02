@@ -52,12 +52,13 @@ export default function NewsletterForm({ variant = 'card', source }: { variant?:
       <div role="status" className={footer ? 'text-xs leading-relaxed text-gn-cream/80' : 'rounded-2xl border border-gn-gold/30 bg-gn-gold/10 p-6 text-sm leading-relaxed text-gn-ink'}>
         {done.mailed ? (
           <>
-            <strong>Merci !</strong> Un e-mail de confirmation vient de vous être envoyé : cliquez sur le lien qu’il contient pour terminer votre
-            inscription (regardez aussi dans les courriers indésirables).
+            <strong>Merci, vous êtes inscrit(e) !</strong> Un e-mail de bienvenue avec les nouvelles de l’église (valve, événements, dernière
+            prédication) vient de vous être envoyé. Regardez aussi dans les courriers indésirables.
           </>
         ) : (
           <>
-            Votre demande est enregistrée, mais l’e-mail de confirmation n’a pas pu partir pour le moment. Réessayez un peu plus tard.
+            <strong>Vous êtes bien inscrit(e).</strong> L’e-mail de bienvenue n’a pas pu partir pour le moment, mais vous recevrez nos prochaines
+            lettres.
           </>
         )}
       </div>

@@ -104,3 +104,50 @@ export function suggestedLetter(data: { sermon: SermonLike | null; events: Event
   blocks.push('Bonne semaine à vous.\nL\'équipe Gospel Nation');
   return { subject: 'Les nouvelles de Gospel Nation', body: blocks.join('\n\n') };
 }
+
+type AnnouncementLike = { title: string; body: string | null };
+
+// E-mail de bienvenue (02/12/2026) : l'inscription est directe, sans lien de confirmation.
+// Dès que la personne s'inscrit, elle reçoit ce message avec les nouvelles actuelles de
+// l'église (la valve, les événements, la dernière prédication, Gospel News) et les infos
+// pratiques (cultes, adresse). Tiré des vraies données du site : rien n'est inventé, et
+// chaque bloc disparaît s'il n'y a rien à dire.
+export function welcomeLetter(data: {
+  firstName: string | null;
+  announcements: AnnouncementLike[];
+  sermon: SermonLike | null;
+  events: EventLike[];
+  issue: IssueLike | null;
+}): { subject: string; body: string } {
+  const base = siteBase();
+  const blocks: string[] = [data.firstName ? `Bonjour ${data.firstName},` : 'Bonjour,'];
+  blocks.push(
+    `Merci, votre inscription à la lettre d'information de ${church.name} est bien enregistrée. Voici les nouvelles de l'église en ce moment.`
+  );
+
+  if (data.announcements.length > 0) {
+    const short = (text: string) => (text.length > 160 ? `${text.slice(0, 157).trimEnd()}…` : text);
+    const lines = data.announcements.map((a) => {
+      const detail = a.body ? a.body.replace(/\s+/g, ' ').trim() : '';
+      return `- ${a.title}${detail ? ` : ${short(detail)}` : ''}`;
+    });
+    blocks.push(`À la valve (communiqués) :\n${lines.join('\n')}\nTout est affiché sur la page d'accueil : ${base}`);
+  }
+  if (data.events.length > 0) {
+    blocks.push(
+      `Événements à venir :\n${data.events.map((e) => `- ${e.title}${e.when ? `, ${e.when}` : ''}`).join('\n')}\nTous les détails : ${base}/evenements`
+    );
+  }
+  if (data.sermon) {
+    const date = data.sermon.date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+    blocks.push(`Dernière prédication : « ${data.sermon.title} », par ${data.sermon.speaker} (${date}).\nÀ écouter ici : ${base}/predications/${data.sermon.id}`);
+  }
+  if (data.issue) {
+    blocks.push(`Gospel News : le volume ${data.issue.volume} (${data.issue.date}) est disponible.\nÀ lire ici : ${base}/departements/gospel-news`);
+  }
+
+  blocks.push(`Nos cultes :\n${church.schedule.map((s) => `- ${s.day}, ${s.time} : ${s.label}`).join('\n')}`);
+  blocks.push(`Où nous trouver : ${church.address.replace(' — ', ', ')}, ${church.city}.\nItinéraire : ${church.mapsUrl}`);
+  blocks.push("Que Dieu vous bénisse.\nL'équipe Gospel Nation");
+  return { subject: `Bienvenue à la lettre d'information de ${church.name}`, body: blocks.join('\n\n') };
+}

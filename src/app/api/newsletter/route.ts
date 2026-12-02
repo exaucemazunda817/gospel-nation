@@ -1,17 +1,21 @@
 import { randomBytes } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { isValidEmail, sendNewsletterConfirmation } from '@/lib/email';
-import { confirmUrl, normalizeEmail } from '@/lib/newsletter';
+import { isValidEmail, sendNewsletterWelcome } from '@/lib/email';
+import { normalizeEmail, renderLetter, unsubscribeUrl, welcomeLetter } from '@/lib/newsletter';
+import { loadChurchNews } from '@/lib/newsletter-data';
 import { allowRequest, TOO_MANY_REQUESTS_MESSAGE } from '@/lib/rate-limit';
 import { tooLong } from '@/lib/validation';
 
 const token = () => randomBytes(24).toString('hex');
-const RESEND_CONFIRMATION_AFTER_MS = 10 * 60 * 1000;
+// Pas de second e-mail de bienvenue avant 10 minutes (clics répétés, ou quelqu'un qui s'amuse).
+const RESEND_WELCOME_AFTER_MS = 10 * 60 * 1000;
 
-// Inscription à la lettre d'information. La réponse est la même que l'adresse soit déjà
-// inscrite ou non (on ne révèle pas qui est abonné). L'abonnement n'est valable qu'après
-// le clic sur le lien de l'e-mail de confirmation.
+// Inscription à la lettre d'information (simplifiée le 02/12/2026, décision de Mazunda) :
+// s'inscrire vaut accord, il n'y a plus d'e-mail de confirmation à valider. L'abonnement est
+// actif aussitôt et la personne reçoit tout de suite un e-mail de bienvenue avec les nouvelles
+// actuelles de l'église. La réponse est la même que l'adresse soit déjà inscrite ou non (on ne
+// révèle pas qui est abonné).
 export async function POST(request: NextRequest) {
   if (!(await allowRequest('newsletter', request, 10, 60 * 60 * 1000))) {
     return NextResponse.json({ error: TOO_MANY_REQUESTS_MESSAGE }, { status: 429 });
@@ -37,31 +41,38 @@ export async function POST(request: NextRequest) {
   const existing = await prisma.newsletterSubscriber.findUnique({ where: { email } });
   const now = new Date();
 
-  // Déjà abonné et confirmé : rien à faire, même réponse que pour une nouvelle inscription.
+  // Déjà abonné : rien à faire, même réponse que pour une nouvelle inscription.
   if (existing?.confirmedAt && !existing.unsubscribedAt) return NextResponse.json({ ok: true, mailed: true });
 
-  // En attente de confirmation depuis moins de 10 minutes : on ne renvoie pas d'e-mail.
-  if (existing && !existing.confirmedAt && !existing.unsubscribedAt && existing.confirmationSentAt && now.getTime() - existing.confirmationSentAt.getTime() < RESEND_CONFIRMATION_AFTER_MS) {
-    return NextResponse.json({ ok: true, mailed: true });
-  }
-
-  const confirmToken = token();
+  // Abonnement actif tout de suite. (`confirmedAt` veut maintenant dire « inscrit » ; les
+  // anciennes inscriptions restées « en attente » sont activées si la personne se réinscrit.)
   const subscriber = existing
     ? await prisma.newsletterSubscriber.update({
         where: { id: existing.id },
-        // Nouvelle inscription (ou retour après un désabonnement) : nouveau lien de confirmation.
-        data: { confirmToken, confirmedAt: null, unsubscribedAt: null, firstName: firstName || existing.firstName }
+        data: { confirmedAt: now, unsubscribedAt: null, firstName: firstName || existing.firstName }
       })
     : await prisma.newsletterSubscriber.create({
-        data: { email, firstName: firstName || null, confirmToken, unsubscribeToken: token(), source }
+        data: { email, firstName: firstName || null, confirmToken: token(), unsubscribeToken: token(), confirmedAt: now, source }
       });
 
-  const result = await sendNewsletterConfirmation({
-    to: subscriber.email,
-    firstName: subscriber.firstName,
-    confirmLink: confirmUrl(subscriber.confirmToken)
-  });
-  if (result.ok) await prisma.newsletterSubscriber.update({ where: { id: subscriber.id }, data: { confirmationSentAt: now } });
-  // `mailed` faux : l'e-mail n'a pas pu partir (service d'envoi indisponible). L'écran le dit au visiteur.
-  return NextResponse.json({ ok: true, mailed: result.ok });
+  // Un e-mail de bienvenue récent a déjà été envoyé : on n'en renvoie pas.
+  if (existing?.confirmationSentAt && now.getTime() - existing.confirmationSentAt.getTime() < RESEND_WELCOME_AFTER_MS) {
+    return NextResponse.json({ ok: true, mailed: true });
+  }
+
+  // `confirmationSentAt` garde l'heure du dernier e-mail envoyé à l'inscription (bienvenue).
+  let mailed = false;
+  try {
+    const unsubscribeLink = unsubscribeUrl(subscriber.unsubscribeToken);
+    const letter = welcomeLetter({ firstName: subscriber.firstName, ...(await loadChurchNews()) });
+    const { html, text } = renderLetter({ body: letter.body, unsubscribeLink });
+    const result = await sendNewsletterWelcome({ to: subscriber.email, subject: letter.subject, html, text, unsubscribeLink });
+    mailed = result.ok;
+  } catch (error) {
+    console.error("E-mail de bienvenue de la lettre impossible", error instanceof Error ? error.name : error);
+  }
+  if (mailed) await prisma.newsletterSubscriber.update({ where: { id: subscriber.id }, data: { confirmationSentAt: now } });
+  // `mailed` faux : l'inscription est bien enregistrée mais l'e-mail n'a pas pu partir
+  // (service d'envoi indisponible). L'écran le dit au visiteur.
+  return NextResponse.json({ ok: true, mailed });
 }

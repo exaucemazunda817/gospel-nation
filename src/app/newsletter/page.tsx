@@ -40,8 +40,8 @@ export default function NewsletterPage() {
               </ul>
             </div>
             <p className="max-w-measure text-sm leading-relaxed text-gn-muted">
-              Après votre inscription, un e-mail vous demande de confirmer votre adresse. Vous pouvez vous désabonner à tout moment, en un clic,
-              depuis chaque lettre.
+              Dès votre inscription, vous recevez un e-mail de bienvenue avec les nouvelles de l&apos;église : valve, événements, dernière
+              prédication. Vous pouvez vous désabonner à tout moment, en un clic, depuis chaque lettre.
             </p>
           </div>
           <div className="relative rounded-2xl bg-gn-cream-bg p-7 sm:p-11">

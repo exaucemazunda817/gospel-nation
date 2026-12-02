@@ -38,14 +38,14 @@ export default async function AdminNewsletterPage() {
   return (
     <div className="space-y-8">
       <p className="max-w-measure text-sm text-gn-cream/70">
-        Les personnes inscrites depuis le bas de chaque page ou la page « Lettre d&apos;information » (après confirmation par e-mail). Chaque lettre
+        Les personnes inscrites depuis le bas de chaque page ou la page « Lettre d&apos;information » (inscription directe : un e-mail de bienvenue part aussitôt). Chaque lettre
         contient un lien pour se désabonner en un clic.
       </p>
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          { label: "Abonnés confirmés", value: confirmed },
-          { label: "En attente de confirmation", value: pending },
+          { label: "Abonnés", value: confirmed },
+          { label: "Anciennes inscriptions non confirmées", value: pending },
           { label: "Désabonnés", value: unsubscribed },
           { label: "Lettres envoyées", value: campaigns.length },
         ].map((item) => (

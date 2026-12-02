@@ -564,6 +564,27 @@ export async function sendNewsletterConfirmation(params: {
   return sendEmail({ to: params.to, subject: `Confirmez votre inscription à la lettre de ${church.name}`, text, html });
 }
 
+// E-mail de bienvenue envoyé dès l'inscription (sans lien de confirmation) : texte et HTML
+// viennent de renderLetter(welcomeLetter(...)), qui ajoute le lien de désabonnement.
+export async function sendNewsletterWelcome(params: {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  unsubscribeLink: string;
+}): Promise<EmailResult> {
+  return sendEmail({
+    to: params.to,
+    subject: params.subject,
+    text: params.text,
+    html: params.html,
+    headers: {
+      'List-Unsubscribe': `<${params.unsubscribeLink}>`,
+      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'
+    }
+  });
+}
+
 export type LetterMessage = { to: string; subject: string; html: string; text: string; unsubscribeLink: string };
 
 function letterPayload(message: LetterMessage) {
