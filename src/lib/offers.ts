@@ -14,7 +14,11 @@ export const OFFER_CATEGORIES = [
   'Autre'
 ] as const;
 
-export const OFFER_LIMITS = { name: 80, title: 100, description: 1000, url: 300, price: 40 } as const;
+// Livraison : liste fermée. « Sans objet » (service, emploi…) n'affiche rien.
+export const DELIVERY_OPTIONS = ['Livraison possible', 'Retrait sur place uniquement', 'Sans objet'] as const;
+export const DELIVERY_HIDDEN = 'Sans objet';
+
+export const OFFER_LIMITS = { name: 80, title: 100, description: 1000, url: 300, price: 40, orderInfo: 400 } as const;
 
 // Au-delà, l'admin n'a plus qu'à trancher les offres déjà déposées.
 export const MAX_PENDING_OFFERS_PER_ACCOUNT = 3;
@@ -28,6 +32,8 @@ export type OfferInput = {
   contactEmail: string | null;
   externalUrl: string | null;
   price: string | null;
+  delivery: string | null;
+  orderInfo: string | null;
 };
 
 function str(value: unknown): string {
@@ -121,6 +127,20 @@ export function parseOfferInput(
     price = priceRaw;
   }
 
+  const deliveryRaw = str(input.delivery);
+  let delivery: string | null = null;
+  if (deliveryRaw) {
+    if (!(DELIVERY_OPTIONS as readonly string[]).includes(deliveryRaw)) {
+      return { ok: false, error: 'Choix de livraison invalide.' };
+    }
+    delivery = deliveryRaw;
+  }
+
+  const orderInfo = str(input.orderInfo);
+  if (orderInfo.length > OFFER_LIMITS.orderInfo) {
+    return { ok: false, error: `Les précisions ne peuvent pas dépasser ${OFFER_LIMITS.orderInfo} caractères.` };
+  }
+
   if (!contactPhone && !contactEmail && !externalUrl) {
     return {
       ok: false,
@@ -130,6 +150,6 @@ export function parseOfferInput(
 
   return {
     ok: true,
-    data: { authorName, title, description, category, contactPhone, contactEmail, externalUrl, price }
+    data: { authorName, title, description, category, contactPhone, contactEmail, externalUrl, price, delivery, orderInfo: orderInfo || null }
   };
 }

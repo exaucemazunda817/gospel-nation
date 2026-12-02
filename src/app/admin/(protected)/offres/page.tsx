@@ -33,6 +33,12 @@ export default async function AdminOffersPage() {
             <p className="mt-2 text-sm text-gn-cream/80">
               Prix : <span className="font-semibold text-gn-gold">{o.price ?? "non indiqué"}</span>
             </p>
+            {(o.delivery || o.orderInfo) && (
+              <p className="mt-1 whitespace-pre-wrap text-sm text-gn-cream/80">
+                Livraison : <span className="font-semibold text-gn-gold">{o.delivery ?? "non précisée"}</span>
+                {o.orderInfo ? ` — ${o.orderInfo}` : ""}
+              </p>
+            )}
             {o.imageUrls.length > 0 && (
               <ul className="mt-3 flex flex-wrap gap-3">
                 {o.imageUrls.map((_, i) => (

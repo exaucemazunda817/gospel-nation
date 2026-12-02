@@ -6,6 +6,7 @@ import PageHero from '@/components/PageHero';
 import Reveal from '@/components/Reveal';
 import { fr } from '@/lib/typo';
 import { prisma } from '@/lib/prisma';
+import { DELIVERY_HIDDEN } from '@/lib/offers';
 
 // Régénérée au plus toutes les 60 s : sinon figée au build ; ménage aussi la base Neon.
 export const revalidate = 60;
@@ -30,6 +31,7 @@ function loadOffers() {
 
 function OfferCard({ offer }: { offer: Offer }) {
   const author = offer.user ? `${offer.user.firstName} ${offer.user.lastName}` : offer.authorName;
+  const showDelivery = Boolean(offer.delivery && offer.delivery !== DELIVERY_HIDDEN);
   const hasContact = Boolean(offer.contactPhone || offer.contactEmail || offer.externalUrl);
   return (
     <article className="gn-card-lift gn-spot flex h-full flex-col overflow-hidden rounded-lg border border-gn-line bg-white">
@@ -71,6 +73,12 @@ function OfferCard({ offer }: { offer: Offer }) {
         </p>
       )}
       <p className="mt-4 text-sm leading-relaxed text-gn-ink/75">{offer.description}</p>
+      {(showDelivery || offer.orderInfo) && (
+        <div className="mt-4 rounded-lg bg-gn-cream-bg px-4 py-3 text-sm text-gn-ink/80">
+          {showDelivery && <p className="font-semibold text-gn-ink">{offer.delivery}</p>}
+          {offer.orderInfo && <p className={`whitespace-pre-line leading-relaxed ${showDelivery ? 'mt-1' : ''}`}>{offer.orderInfo}</p>}
+        </div>
+      )}
       <div className="mt-auto flex flex-wrap gap-2 pt-5">
         {offer.contactPhone && (
           <a href={`https://wa.me/${offer.contactPhone.replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" className={LINK}>

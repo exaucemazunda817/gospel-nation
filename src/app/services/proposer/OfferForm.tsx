@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import AnimatedCheckmark from '@/components/AnimatedCheckmark';
 import { Field, SelectField, TextAreaField, FormError } from '@/components/form/Field';
-import { OFFER_CATEGORIES, OFFER_LIMITS } from '@/lib/offers';
+import { DELIVERY_OPTIONS, OFFER_CATEGORIES, OFFER_LIMITS } from '@/lib/offers';
 import { MAX_OFFER_IMAGES, MAX_OFFER_IMAGE_BYTES } from '@/lib/offer-images-shared';
 
 type Picked = { id: string; file: File; preview: string };
@@ -195,6 +195,23 @@ export default function OfferForm({ defaultName }: { defaultName: string }) {
         <Field label="Téléphone (WhatsApp)" name="contactPhone" type="tel" placeholder="0812345678" autoComplete="tel" />
         <Field label="E-mail" name="contactEmail" type="email" autoComplete="email" />
         <Field label="Site ou page en ligne" name="externalUrl" placeholder="https://…" autoComplete="url" />
+      </fieldset>
+
+      <fieldset className="space-y-5 rounded-2xl border border-gn-line p-5">
+        <legend className="px-2 text-sm font-semibold text-gn-ink">Commande et livraison (facultatif)</legend>
+        <SelectField label="Livraison" name="delivery">
+          <option value="">Choisir…</option>
+          {DELIVERY_OPTIONS.map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+        </SelectField>
+        <TextAreaField label="Précisions" name="orderInfo" rows={3} />
+        <p className="-mt-3 text-xs text-gn-ink/70">
+          {OFFER_LIMITS.orderInfo} caractères au maximum. Par exemple : comment passer commande, moyen de contact
+          préféré (appel, WhatsApp), zones et frais de livraison, délai, horaires ou adresse de retrait.
+        </p>
       </fieldset>
 
       <FormError message={error} />

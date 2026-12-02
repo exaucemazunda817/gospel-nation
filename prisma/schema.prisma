@@ -262,6 +262,10 @@ model MemberOffer {
   // Prix libre (« 5 000 FC », « 10 $ », « Sur devis ») et jusqu'à 3 photos,
   // stockées dans le Blob privé et relues par /services/image/[id]/[n].
   price         String?
+  // Livraison (liste fermée de offers.ts) et précisions libres : comment commander,
+  // zone et frais de livraison, horaires, adresse de retrait, contact préféré.
+  delivery      String?
+  orderInfo     String?
   imageUrls     String[]          @default([])
   status        ModerationStatus  @default(PENDING)
   createdAt     DateTime          @default(now())

@@ -90,6 +90,8 @@ export async function POST(request: NextRequest) {
       contactEmail: parsed.data.contactEmail,
       externalUrl: parsed.data.externalUrl,
       price: parsed.data.price,
+      delivery: parsed.data.delivery,
+      orderInfo: parsed.data.orderInfo,
       imageUrls
       // status : PENDING par défaut, rien n'est publié avant validation admin.
     }
