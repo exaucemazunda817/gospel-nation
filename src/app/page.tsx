@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import Reveal from '@/components/Reveal';
@@ -19,6 +20,10 @@ import { formatEventWhen } from '@/lib/dates';
 
 // Régénérée au plus toutes les 60 s : sinon figée au build ; ménage aussi la base Neon.
 export const revalidate = 60;
+
+// L'accueil fixe lui-même son adresse officielle : avec le `./` hérité de layout.tsx,
+// la page régénérée se déclarait à l'adresse `/index` (constaté le 03/12/2026).
+export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 const DEPARTMENT_ICONS: Record<string, React.ReactNode> = {
   fire: (
